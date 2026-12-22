@@ -41,6 +41,11 @@ Go, ikke å få en Go-backend generert. Rollen til Claude i denne planen:
 - kjør `go build`/`go test`/`go vet` og rapporter resultat, det er verktøybruk,
   ikke koding
 
+For hvert nytt steg: start med å forklare konseptet og hvorfor vi trenger
+det. Espen forutsier hva som skal skje, skriver selv en liten test eller
+prøver flyten manuelt, og forklarer resultatet med egne ord. Kryss av først
+når både funksjonen er verifisert og læringsmålet kan forklares.
+
 ## Status i dag
 
 `server/go/` inneholder:
@@ -49,12 +54,16 @@ Go, ikke å få en Go-backend generert. Rollen til Claude i denne planen:
 - `config/config.go` — leser `../config.json`
 - `db/db.go` — SQLite-tilkobling (`modernc.org/sqlite`)
 - `auth/auth.go` — JWT-parsing (`golang-jwt/jwt/v5`) + auth-middleware
-  (**for øyeblikket ikke koblet inn noe sted, bevisst utsatt** — se steg 6)
+  (**for øyeblikket ikke koblet inn noe sted for poker-clock, bevisst utsatt**)
 - `pokerclock/tournaments.go` — `GET/POST /api/tournaments`,
   `GET /api/tournaments/{id}`
 
-Go-tester finnes for eksisterende poker-clock-handlers og main-routing
-(`go test ./...` passerer).
+**Status 2026-12-21:** Domenelogikken og `RoomStore` for Oslo Conquest er
+på plass, og den uferdige Go-WebSocket-kladden er fjernet. Go-rutingen har
+ingen Oslo Conquest-transport igjen, og `github.com/coder/websocket` er
+fjernet som avhengighet. `go test ./...` fra `server/go` passerer for
+hele modulen. Neste steg er **10b**, siden domenelogikken nå står for seg
+selv og REST-lobbyen kan porteres.
 
 Tilsvarende Django-endepunkter (`server/clock/urls.py`) som **ikke** er
 portet ennå:
@@ -101,9 +110,8 @@ oslo-conquest er kommet videre.
 - [ ] (Stretch) WebSocket i Go for poker-clock — vurder om deler av
       `clock/consumers.py` (tick-broadcast, per-tournament channel groups)
       kan porteres. Stort tema: goroutines, channels, concurrency-safe
-      state. Overlapper trolig mye med det vi uansett må lære for
-      oslo-conquest sin WS-consumer — vurder å gjøre oslo-conquest sin
-      WS-del først og gjenbruke lærdommen her.
+      state. Erfaring med samtidige abonnenter fra Oslo Conquest sin
+      SSE-strøm kan gjenbrukes selv om transporten er en annen.
 - [ ] Reintroduser auth (idiomatisk) — bevisst utsatt til sist (se notat
       2026-07-22: "droppe auth helt til slutt"). Koble `requireAuth`
       tilbake inn, nå som `createTournament` håndterer `claims == nil`
@@ -169,10 +177,18 @@ DB-persistens. Det betyr rom/lobby i minnet, to spillere per rom, bot-rom,
 startcheckpoint/setup, terning, flytting, angrep, forfeit, rejoin og room-list.
 Full økonomi, oppdragskort og DB-persistens er fortsatt utenfor første slice.
 
+**Ny transportretning 2026-12-21:** Oslo Conquest i Go bruker REST for
+oppslag og handlinger og Server-Sent Events (SSE) for oppdateringer fra
+serveren til klienten. Spillet er turbasert: handlingen får et vanlig
+HTTP-svar, mens andre spillere får oppdatert tilstand uten polling av
+spillet. Domenelogikken og den delte `RoomStore` beholdes. WebSocket-flyten
+i Django og den gamle klienttransporten beholdes til erstatningen er
+verifisert; poker-clock sin WebSocket er utenfor denne endringen.
+
 Navngivingsregel for ny Go-kode:
 - Bruk `osloconquest` som package.
 - Bruk filer som `board.go`, `types.go`, `game.go`, `rooms.go`, `turns.go`,
-  `combat.go`, `bot.go`, `store.go` og `websocket.go` når de trengs.
+  `combat.go`, `bot.go`, `store.go`, `http.go` og `events.go` når de trengs.
 - Ikke opprett `mvp.go`, `mvp_test.go`, `mvp/` eller andre nye `mvp`-navn.
 - "Første slice" betyr bare liten leveranse, ikke at spillet skal bygges som en
   separat MVP ved siden av det ekte spillet.
@@ -191,10 +207,9 @@ Identitetsregel 2026-07-25:
 ### Oslo Conquest-steg
 
 - [x] **3. Les og lås protokoll + state-kontrakt før koding** — ferdig
-      2026-07-24, justert 2026-07-25. Kontrakt er dokumentert under
-      "Oslo Conquest protokollkontrakt" nedenfor. Første Go-port skal følge
-      dagens spillflyt, men med ny identitetskontrakt: `PlayerID` erstatter
-      `side`.
+      2026-07-24, justert 2026-07-25. Spillflyt og identitetskontrakt
+      (`PlayerID` erstatter `side`) beholdes; transportkontrakten er
+      erstattet av REST + SSE nedenfor.
 - [x] **4. Opprett `osloconquest` package med rene domenetyper** —
       board-konstanter (`MapNodeIDs`, `CheckpointIDSequence`, `Adjacency`) og
       typed `Room`, `Player`, `Territory`, `PlayerID` og `Phase` finnes uten
@@ -228,12 +243,9 @@ Identitetsregel 2026-07-25:
       eier-, posisjons- og rekkeviddevalidering, styrke, units-endringer og
       vinnerterskel. Lærer: komplekse state-overganger med små tester.
 - [x] **8. Velg WebSocket-bibliotek og lag minimal server** — ferdig
-      2026-08-29. Bruker `github.com/coder/websocket`, den vedlikeholdte
-      etterfølgeren til roadmapens opprinnelige `nhooyr.io/websocket`-valg.
-      `osloconquest.WebSocketHandler` godtar oppgraderingen, og den felles
-      `cmd/holtebu-server` ruter `/ws/oslo-conquest/` til handleren. Lesing og
-      skriving av spillmeldinger kommer i handler-steget etter store-en.
-      Lærer: WebSocket-oppgradering og HTTP-routing.
+      2026-08-29 som læringsøvelse. `github.com/coder/websocket` og
+      `/ws/oslo-conquest/` ga en fungerende HTTP-oppgradering. Dette sporet
+      er nå avsluttet; Go-oppsettet fjernes i steg 10a.
 - [x] **9. Implementer concurrency-sikker room store** — ferdig
       2026-08-29. `RoomStore` eier rommene i et `map[string]Room` bak
       `sync.RWMutex`. Opprettelse og oppdatering bruker write-lås; oppslag og
@@ -241,33 +253,63 @@ Identitetsregel 2026-07-25:
       endres utenfor store-en. Tester dekker parallelle opprettelser og
       oppdateringer, og `go test -race ./...` er grønn. Lærer: race-sikker
       delt tilstand.
-- [ ] **10. Koble WebSocket-handlers til domenelogikken** — støtt minst
-      `create_game`, `create_game_with_bot`, `join_game`, `rejoin_game`,
-      `list_rooms`, `choose_start_checkpoint`, `roll_dice`, `move`, `attack`,
-      `end_turn` og `forfeit`. Serveren skal sende samme hovedtyper som
-      klienten forventer: `game_state`, `room_list`, `error`. Lærer:
-      protokoll-dispatch uten stor uoversiktlig switch hvis mønsteret blir
-      tungt.
+- [x] **10a. Fjern WebSocket-oppsettet for Oslo Conquest i Go** — ferdig
+      2026-12-21. Fjernet
+      kladden i `websocket.go`, de WebSocket-spesifikke testene (inkludert
+      rutetesten), ruten i `oslo_conquest_routes.go` og tilhørende wiring i
+      `main.go`, sammen med `github.com/coder/websocket` fra Go-avhengighetene.
+      Domenetestene og hele `go test ./...`-suiten passerer. Lærer:
+      forskjellen på transport og domenelogikk. Øvelsesresultat: ingen
+      referanser til den gamle Go-transporten gjenstår i kode, test eller
+      avhengigheter; `RoomStore`-testene trengte ingen endring.
+- [ ] **10b. REST for lobby og rom** — påbegynt 2026-12-22. Første vertikale
+      skive er grønn: `POST /rooms` oppretter et rom og `GET /rooms/{roomId}`
+      henter rommet fra samme `RoomStore`. Neste økt fortsetter med romliste,
+      join og bot-rom. Avklar hvordan
+      serveren gjenkjenner spilleren på tvers av HTTP-kall, også ved rejoin.
+      Lærer: routing i `net/http`, JSON, statuskoder, inputvalidering og
+      `httptest`. Øvelse: test opprettelse og listing, deretter at fullt rom
+      gir konflikt uten å endre tilstanden.
+- [ ] **10c. REST for spillhandlinger** — start med setup og ett turbytte,
+      legg deretter til terningkast, flytting, angrep og forfeit. La
+      handleren bruke `RoomStore` og eksisterende domeneregler. Lærer:
+      grensen mellom HTTP-validering og domeneregler, atomiske oppdateringer
+      og hvorfor et `POST` ikke skal gjentas blindt ved nettverksfeil.
+      Øvelse: vis med en test at et forsøk utenfor egen tur blir avvist
+      uten å endre rommet.
+- [ ] **10d. SSE for spilltilstand** — strøm full tilstand per rom, først ved
+      tilkobling og deretter etter vellykkede endringer. Lærer:
+      `text/event-stream`, flushing, `context`-kansellering, kanaler,
+      samtidighet, reconnect og trege abonnenter. Øvelse: se første
+      snapshot og neste oppdatering med `curl -N`, koble fra, og bekreft at
+      reconnect gir gjeldende tilstand. Verifiser også at en treg klient
+      ikke blokkerer en spillhandling, og kjør `go test -race ./...`.
 - [ ] **11. Bot som vanlig regelbruker** — port `bot.py` minimalt: bot velger
       checkpoint i setup og avslutter tur i playing, via samme action-path som
-      en menneskelig spiller. Ikke gi boten snarveier inn i state. Lærer:
-      separere beslutning fra mutasjon.
-- [ ] **12. Lokal integrasjon mot klienten** — pek klienten mot Go-WS lokalt
-      og spill gjennom: create room, join/rejoin, bot-room, setup, roll, move,
-      attack, end_turn, forfeit. Fiks bare kontraktbrudd som hindrer dagens
-      spillflyt.
-      Lærer: ende-til-ende debugging mellom React og Go.
+      en menneskelig spiller, og publiser tilstanden på samme måte. Lærer:
+      separere beslutning fra mutasjon. Øvelse: test at et bottrekk gir
+      samme tilstandsendring som den tilsvarende spillerhandlingen.
+- [ ] **12. Lokal integrasjon mot klienten** — koble REST-kall og
+      `EventSource` til Go lokalt. Hold lobbylisten oppdatert med REST;
+      SSE er per rom. Spill gjennom lobby, join/rejoin, bot-rom, setup,
+      terningkast, flytting, angrep, turslutt og forfeit i to nettleserfaner.
+      Test også nettbrudd og gjenoppkobling. Lærer: `fetch`, `EventSource`,
+      opprydding ved rombytte og hvordan klienten unngår å vise et eldre
+      snapshot når REST-svar og SSE-hendelser kommer i ulik rekkefølge.
 - [ ] **13. Drift/utrulling etter eksplisitt beslutning** — bestem om
       Oslo Conquest skal kjøres som egen binary/service eller samme
       `holtebu-server`-binary. Oppdater Traefik/systemd/bootstrap/GitHub
-      Actions først når lokal flyt er verifisert. Lærer: deploy-konsekvenser
-      av Go package/cmd-valg.
+      Actions først når lokal flyt er verifisert. Lærer: proxy-buffering,
+      tidsavbrudd og eventuelle SSE-heartbeats. Øvelse: verifiser at
+      oppdateringer kommer fortløpende gjennom Traefik, ikke i en buffer.
 - [ ] **14. Rydding og Django-paritetssjekk** — sammenlign Go mot Django én
-      gang til. Kryss av hva som kan slettes senere og hva Django fortsatt må
-      eie. Ikke slett Django-implementasjonen før Go-versjonen er kjørt lokalt
-      med klienten og deploy-planen er klar.
+      gang til. Avklar hva Django fortsatt må eie. Fjern Oslo Conquest sin
+      gamle WebSocket-klient og Django-rute, consumer og tilhørende tester
+      først når Go-flyten er verifisert og overgangen er godkjent. Behold
+      WebSocket-funksjonalitet for andre apper. Lærer: skille spillparitet
+      fra transportbytte og verifisere at resten av portalen fungerer.
 
-### Oslo Conquest protokollkontrakt (låst for første Go-port)
+### Oslo Conquest API-kontrakt for første Go-port
 
 Kilder lest 2026-07-24:
 - `client-react/oslo-conquest/src/transport/websocket/websocket.ts`
@@ -283,33 +325,38 @@ Første Go-port skal bevare dagens spillflyt, men ikke videreføre dagens
 spillutvikling, men er ikke kontrakten for første port når den avviker fra
 Django/React.
 
-**WebSocket endpoint**
-- Dagens Django endpoint: `/ws/oslo-conquest/`
-- Go-versjonen må lokalt kunne tilby samme path når klientintegrasjon testes.
+**REST** (stier relativt til `/api/oslo-conquest`):
 
-**Client → server**
-- `{"type":"list_rooms"}`
-- `{"type":"create_game","room":string,"player":{"id":string,"name":string}}`
-- `{"type":"create_game_with_bot","room":string,"player":{"id":string,"name":string}}`
-- `{"type":"join_game","room":string,"player":{"id":string,"name":string}}`
-- `{"type":"rejoin_game","room":string,"playerId":string}`
-- `{"type":"choose_start_checkpoint","playerId"?:string,"checkpointTerritoryId":string}`
-- `{"type":"roll_dice","playerId"?:string}`
-- `{"type":"move","playerId"?:string,"toTerritoryId":string}`
-- `{"type":"attack","playerId"?:string,"fromTerritoryId":string,"toTerritoryId":string}`
-- `{"type":"end_turn","playerId"?:string}`
-- `{"type":"forfeit","playerId"?:string}`
+| Metode og sti | Ansvar |
+| --- | --- |
+| `GET /rooms` | Returner `{rooms: [...]}` med `RoomInfo`. |
+| `POST /rooms` | Opprett vanlig rom eller bot-rom. |
+| `GET /rooms/{roomId}` | Hent gjeldende `GameState`, også ved rejoin. |
+| `POST /rooms/{roomId}/join` | Legg til andre spiller. |
+| `POST /rooms/{roomId}/actions/choose-checkpoint` | Velg `checkpointTerritoryId`. |
+| `POST /rooms/{roomId}/actions/roll-dice` | Kast terning. |
+| `POST /rooms/{roomId}/actions/move` | Flytt til `toTerritoryId`. |
+| `POST /rooms/{roomId}/actions/attack` | Angrip fra `fromTerritoryId` til `toTerritoryId`. |
+| `POST /rooms/{roomId}/actions/end-turn` | Avslutt tur. |
+| `POST /rooms/{roomId}/actions/forfeit` | Gi opp. |
 
-`playerId` er valgfritt i flere meldinger fordi Django fallbacker til
-connectionens spiller-id der det finnes. Go-porten bør støtte samme toleranse.
+Opprettelse returnerer `201`; oppslag, join og vellykkede handlinger gir
+`200` med relevant JSON. Bruk f.eks. `400` for ugyldig input, `403` for
+manglende tilgang, `404` for ukjent rom og `409` for konflikt med gjeldende
+spilltilstand. Handlingsfeil går i HTTP-svaret til avsenderen, ikke til
+rommets SSE-abonnenter. Serveren må verifisere spilleridentitet og
+medlemskap, ikke stole på en klientoppgitt `PlayerID`. Avklar hvordan REST
+og nettleserens `EventSource` bruker samme identitet; `EventSource` kan
+ikke sende en egendefinert `Authorization`-header.
 
-**Server → client**
-- `{"type":"room_list","rooms":[RoomInfo...]}`
-- `{"type":"game_state","state":GameState}`
-- `{"type":"error","message":string}`
-
-Klienten kan også lese `action_result`, men Django-consumeren bruker ikke det i
-dag. Første Go-port trenger derfor ikke sende `action_result`.
+**SSE**: `GET /api/oslo-conquest/rooms/{roomId}/events` sender
+`event: game_state` med full `GameState` som JSON. Hver tilkobling får et
+ferskt snapshot, også ved reconnect; første port trenger ingen
+hendelseslogg eller replay. Oppstart av abonnement og første snapshot må
+ikke miste en endring som skjer samtidig. Gi hvert snapshot en stigende
+revisjon per rom, også i REST-svar, slik at klienten kan forkaste eldre
+tilstand. Nettverksskriving skal ikke skje under romlåsen; en treg abonnent
+skal ikke blokkere romoppdateringer.
 
 **RoomInfo**
 - `room`
@@ -326,6 +373,7 @@ Room-list skal ikke inkludere full `territories`-state.
 
 **GameState minimum**
 - `room`
+- `revision`: stigende heltall per rom
 - `phase`: `"waiting"`, `"setup"`, `"playing"` eller `"finished"`
 - `started`
 - `activePlayer`: `PlayerID` eller `null`
@@ -356,9 +404,9 @@ Room-list skal ikke inkludere full `territories`-state.
 
 **Første Go-port følger dagens Django-regler**
 - 2 spillere per rom.
-- `create_game` oppretter waiting-room med første spiller.
-- `join_game` legger til andre spiller og starter setup når rommet er fullt.
-- `create_game_with_bot` oppretter menneskelig spiller + bot og starter setup.
+- Vanlig romopprettelse gir et waiting-room med første spiller.
+- Join legger til andre spiller og starter setup når rommet er fullt.
+- Bot-rom opprettes med menneskelig spiller + bot og starter setup.
 - Setup: hver spiller må velge checkpoint og avslutte tur før `playing`.
 - `roll_dice` setter `diceRoll`, `movesRemaining` og `validMoves`.
 - `move` krever terningkast og gyldig destination; checkpoint-bonus beholdes.
@@ -367,10 +415,10 @@ Room-list skal ikke inkludere full `territories`-state.
   del av første Go-slice.
 - `end_turn` bytter aktiv spiller og nullstiller dice/moves.
 - `forfeit` setter `winner` og `phase:"finished"`.
-- `rejoin_game` sender full `game_state` hvis rom og spiller finnes, ellers
-  `error` og oppdatert `room_list`.
-- Ukjente/ugyldige actions bør ikke mutere state; returner `error` når dagens
-  Django gjør det.
+- Ved rejoin henter klienten eksisterende romtilstand og åpner SSE-strømmen
+  på nytt uten å legge til spilleren en gang til. Om rommet er borte,
+  oppdaterer klienten lobbylisten via REST.
+- Ugyldige handlinger skal ikke mutere state eller publisere hendelser.
 
 **Bevisst utsatt fra første port**
 - `pickup_units`
