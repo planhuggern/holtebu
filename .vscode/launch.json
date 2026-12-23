@@ -18,6 +18,19 @@
       "cwd": "${workspaceFolder}/server/go"
     },
     {
+      "name": "Go: Debug Oslo Conquest tests",
+      "type": "go",
+      "request": "launch",
+      "mode": "test",
+      "program": "${workspaceFolder}/server/go/osloconquest",
+      "cwd": "${workspaceFolder}/server/go",
+      "args": [
+        "-test.v",
+        "-test.run",
+        "TestGetRoomAfterCreation"
+      ]
+    },
+    {
       "name": "Frontend: Vite (Chrome)",
       "type": "chrome",
       "request": "launch",
