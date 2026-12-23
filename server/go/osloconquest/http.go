@@ -177,8 +177,13 @@ func handleJoinRoom(store *RoomStore) http.HandlerFunc {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
+		
 		player := toPlayer(req.Player)
-		room, err := store.UpdateRoom(roomId, player)
+		
+		addRoomCallback := func(room Room) (Room, error) {
+			return AddPlayer(room, player)
+		}
+		room, err := store.UpdateRoom(roomId, addRoomCallback)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
