@@ -16,6 +16,70 @@ type playerRequest struct {
 	Name string `json:"name"`
 }
 
+type RoomResponse struct {
+	RoomID         RoomID `json:"roomId"`
+	Players        []Player `json:"players"`
+	Territories    map[MapNodeID]MapNode `json:"territories"`
+	Phase          Phase `json:"phase"`
+	Started        bool `json:"started"`
+	ActivePlayerID *PlayerID `json:"activePlayerId"`
+	WinnerID       *PlayerID `json:"winnerId"`
+	Log            []LogEntry `json:"log"`
+}
+
+type roomListResponse struct {
+	Rooms []RoomInfoResponse `json:"rooms"`
+}
+
+type RoomInfoResponse struct {
+	RoomID      RoomID `json:"roomId"`
+	PlayerCount int    `json:"playerCount"`
+	MaxPlayers  int    `json:"maxPlayers"`
+	Started     bool   `json:"started"`
+	Phase       Phase  `json:"phase"`
+	Status      string `json:"status"`
+	OwnerID     PlayerID `json:"ownerId"`
+	PlayerIDs   []PlayerID `json:"playerIds"`
+	Players     []string `json:"players"`
+}
+
+func toRoomResponse(room Room) RoomResponse {
+	return RoomResponse{
+		RoomID:         room.RoomID,
+		Players:        room.Players,
+		Territories:    room.Territories,
+		Phase:          room.Phase,
+		Started:        room.Started,
+		ActivePlayerID: room.ActivePlayerID,
+		WinnerID:       room.WinnerID,
+		Log:            room.Log,
+	}
+}
+
+func toRoomInfoResponse(info RoomInfo) RoomInfoResponse {
+	return RoomInfoResponse{
+		RoomID:      info.RoomID,
+		PlayerCount: len(info.Players),
+		MaxPlayers:  info.MaxPlayers,
+		Started:     info.Started,
+		Phase:       info.Phase,
+		Status:      info.Status,
+		OwnerID:     info.OwnerID,
+		PlayerIDs:   info.PlayerIDs,
+		Players:     info.Players,
+	}
+}
+
+func toRoomListResponse(rooms []RoomInfo) roomListResponse {
+	res := make([]RoomInfoResponse, len(rooms))
+	for i, info := range rooms {
+		res[i] = toRoomInfoResponse(info)
+	}
+	return roomListResponse{
+		Rooms: res,
+	}
+}
+
 func registerOsloConquestRoutes(mux *http.ServeMux, store *RoomStore) {
 	//This route handles requests for creating and listing rooms
 	mux.HandleFunc("/api/oslo-conquest/rooms",
@@ -60,7 +124,7 @@ func handleCreateRoom(store *RoomStore) http.HandlerFunc {
 			return
 		}
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(room)
+		json.NewEncoder(w).Encode(toRoomResponse(room))
 	}
 }
 
@@ -73,7 +137,7 @@ func handleGetRoom(store *RoomStore) http.HandlerFunc {
 			return
 		}
 		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(room)
+		json.NewEncoder(w).Encode(toRoomResponse(room))
 	}
 }
 
@@ -81,6 +145,6 @@ func handleListRooms(store *RoomStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		rooms := store.ListRooms()
 		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(rooms)
+		json.NewEncoder(w).Encode(toRoomListResponse(rooms))
 	}
 }

@@ -71,7 +71,7 @@ func TestGetRoom(t *testing.T) {
 		t.Fatalf("expected status %d; got %d", http.StatusOK, response.Code)
 	}
 
-	var room Room
+	var room RoomResponse
 	if err := json.NewDecoder(response.Body).Decode(&room); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
@@ -99,13 +99,14 @@ func TestListRooms(t *testing.T) {
 		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
 	}
 
-	var rooms []RoomInfo
-	if err := json.NewDecoder(response.Body).Decode(&rooms); err != nil {
+	var body roomListResponse
+
+	if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
 		t.Fatalf("decode response body: %v", err)
 	}
 
 	contains := func(roomID string) bool {
-		for _, r := range rooms {
+		for _, r := range body.Rooms {
 			if r.RoomID == RoomID(roomID) {
 				return true
 			}
@@ -114,6 +115,6 @@ func TestListRooms(t *testing.T) {
 	}
 
 	if !contains("oslo-1") || !contains("oslo-2") {
-		t.Fatalf("Expected response body to contain rooms oslo-1 and oslo-2; got %+v", rooms)
+		t.Fatalf("Expected response body to contain rooms oslo-1 and oslo-2; got %+v", body.Rooms)
 	}
 }
