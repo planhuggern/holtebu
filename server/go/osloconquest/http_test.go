@@ -118,3 +118,58 @@ func TestListRooms(t *testing.T) {
 		t.Fatalf("Expected response body to contain rooms oslo-1 and oslo-2; got %+v", body.Rooms)
 	}
 }
+
+
+func TestJoinRoomSuccess(t *testing.T) {
+	store := setupStore(t)
+	mux := http.NewServeMux()
+	registerOsloConquestRoutes(mux, store)
+
+	body := strings.NewReader(`{
+		"player": {"id": "green", "name": "Green Player"}
+	}`)
+
+	request := httptest.NewRequest(
+		http.MethodPost,
+		"/api/oslo-conquest/rooms/oslo-1/join",
+		body)
+	request.Header.Set("Content-Type", "application/json")
+
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status %d; got %d", http.StatusOK, response.Code)
+	}
+
+	request = httptest.NewRequest(
+		http.MethodGet,
+		"/api/oslo-conquest/rooms/oslo-1",
+		nil)
+	response = httptest.NewRecorder()
+	mux.ServeHTTP(response, request)	
+	if response.Code != http.StatusOK {
+		t.Fatalf("get room status = %d, want %d", response.Code, http.StatusOK)
+	}
+
+	var room RoomResponse
+	if err := json.NewDecoder(response.Body).Decode(&room); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+
+	if len(room.Players) != 2 {
+		t.Fatalf("expected 2 players in room; got %d", len(room.Players))
+	}
+
+	if room.Phase != PhaseSetup {
+		t.Fatalf("expected room phase to be in setup; got %s", room.Phase)
+	}
+
+	if !room.Started {
+		t.Fatalf("expected room to be started; got not started")
+	}
+
+	if room.RoomID != "oslo-1" {
+		t.Fatalf("expected response body to contain room oslo-1; got %s", room.RoomID)
+	}
+}

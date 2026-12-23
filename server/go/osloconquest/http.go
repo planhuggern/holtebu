@@ -16,6 +16,18 @@ type playerRequest struct {
 	Name string `json:"name"`
 }
 
+func toPlayer(req playerRequest) Player {
+	return Player{
+		ID:   PlayerID(req.ID),
+		Name: req.Name,
+	}
+}
+
+type joinRoomRequest struct {
+	Player playerRequest `json:"player"`
+}
+
+
 type RoomResponse struct {
 	RoomID         RoomID `json:"roomId"`
 	Players        []Player `json:"players"`
@@ -96,13 +108,15 @@ func registerOsloConquestRoutes(mux *http.ServeMux, store *RoomStore) {
 	//This route handles requests for specific rooms by ID
 	mux.HandleFunc("/api/oslo-conquest/rooms/",
 		func(w http.ResponseWriter, r *http.Request) {
-			switch r.Method {
-				case http.MethodGet:
-					handleGetRoom(store).ServeHTTP(w, r)
-				default:
-					http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-				}
+			if strings.HasSuffix(r.URL.Path, "/join") {
+				handleJoinRoom(store).ServeHTTP(w, r)
+			} else if r.Method == http.MethodGet {
+				handleGetRoom(store).ServeHTTP(w, r)
+			} else {
+				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			}
 		})
+
 
 }
 
@@ -146,5 +160,30 @@ func handleListRooms(store *RoomStore) http.HandlerFunc {
 		rooms := store.ListRooms()
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(toRoomListResponse(rooms))
+	}
+}
+
+
+func handleJoinRoom(store *RoomStore) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		roomId := strings.TrimPrefix(r.URL.Path, "/api/oslo-conquest/rooms/")
+		roomId = strings.TrimSuffix(roomId, "/join")
+		var req joinRoomRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		player := toPlayer(req.Player)
+		room, err := store.UpdateRoom(roomId, player)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(toRoomResponse(room))
 	}
 }

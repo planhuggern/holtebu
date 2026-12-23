@@ -262,10 +262,10 @@ Identitetsregel 2026-07-25:
       forskjellen på transport og domenelogikk. Øvelsesresultat: ingen
       referanser til den gamle Go-transporten gjenstår i kode, test eller
       avhengigheter; `RoomStore`-testene trengte ingen endring.
-- [ ] **10b. REST for lobby og rom** — påbegynt 2026-12-22. Første vertikale
-      skive er grønn: `POST /rooms` oppretter et rom og `GET /rooms/{roomId}`
-      henter rommet fra samme `RoomStore`. Neste økt fortsetter med romliste,
-      join og bot-rom. Avklar hvordan
+- [ ] **10b. REST for lobby og rom** — påbegynt 2026-12-22. Vertikale skiver
+      er grønne for `POST /rooms`, `GET /rooms/{roomId}` og
+      `GET /rooms` fra samme `RoomStore`. Neste økt fortsetter med join og
+      bot-rom. Avklar hvordan
       serveren gjenkjenner spilleren på tvers av HTTP-kall, også ved rejoin.
       Lærer: routing i `net/http`, JSON, statuskoder, inputvalidering og
       `httptest`. Øvelse: test opprettelse og listing, deretter at fullt rom
