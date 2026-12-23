@@ -6,6 +6,7 @@ import (
 )
 
 type PlayerID string
+type RoomID string
 type MapNodeID string
 type Phase string
 
@@ -67,7 +68,7 @@ type LogEntry struct {
 }
 
 type Room struct {
-	ID             string
+	RoomID         RoomID
 	Players        []Player
 	Territories    map[MapNodeID]MapNode
 	Phase          Phase
@@ -85,7 +86,7 @@ func (room Room) Clone() Room {
 }
 
 type RoomInfo struct {
-	Room        string
+	RoomID      RoomID
 	PlayerCount int
 	MaxPlayers  int
 	Started     bool

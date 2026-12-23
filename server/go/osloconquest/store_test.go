@@ -15,16 +15,16 @@ func TestRoomStoreCreatesAndGetsWaitingRoom(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateWaitingRoom returned an error: %v", err)
 	}
-	if createdRoom.ID != "room-1" {
-		t.Errorf("created room ID = %q, want %q", createdRoom.ID, "room-1")
+	if createdRoom.RoomID != "room-1" {
+		t.Errorf("created room ID = %q, want %q", createdRoom.RoomID, "room-1")
 	}
 
 	storedRoom, found := store.GetRoom("room-1")
 	if !found {
 		t.Fatal("GetRoom should find the created room")
 	}
-	if storedRoom.ID != "room-1" {
-		t.Errorf("stored room ID = %q, want %q", storedRoom.ID, "room-1")
+	if storedRoom.RoomID != "room-1" {
+		t.Errorf("stored room ID = %q, want %q", storedRoom.RoomID, "room-1")
 	}
 	if len(storedRoom.Players) != 1 || storedRoom.Players[0].ID != player.ID {
 		t.Errorf("stored players = %v, want player %q", storedRoom.Players, player.ID)
@@ -81,8 +81,8 @@ func TestRoomStoreListsRooms(t *testing.T) {
 	if len(roomInfos) != 1 {
 		t.Fatalf("room count = %d, want 1", len(roomInfos))
 	}
-	if roomInfos[0].Room != "room-1" {
-		t.Errorf("room ID = %q, want %q", roomInfos[0].Room, "room-1")
+	if roomInfos[0].RoomID != "room-1" {
+		t.Errorf("room ID = %q, want %q", roomInfos[0].RoomID, "room-1")
 	}
 	if roomInfos[0].PlayerCount != 1 {
 		t.Errorf("player count = %d, want 1", roomInfos[0].PlayerCount)

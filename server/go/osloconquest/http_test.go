@@ -1,13 +1,12 @@
 package osloconquest
 
-
 import (
-	"testing"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"testing"
 )
-
 
 // setupStore creates a RoomStore with a pre-existing room for testing.
 func setupStore(t *testing.T) *RoomStore {
@@ -19,9 +18,15 @@ func setupStore(t *testing.T) *RoomStore {
 	if err != nil {
 		t.Fatalf("create room: %v", err)
 	}
+	_, err = store.CreateWaitingRoom("oslo-2", Player{
+		ID:   "blue",
+		Name: "Blue Player",
+	})
+	if err != nil {
+		t.Fatalf("create room: %v", err)
+	}
 	return store
 }
-
 
 func TestCreateRoom(t *testing.T) {
 	store := setupStore(t)
@@ -30,8 +35,8 @@ func TestCreateRoom(t *testing.T) {
 	registerOsloConquestRoutes(mux, store)
 
 	body := strings.NewReader(`{
-		"room": "oslo-2",
-		"player": {"id": "blue", "name": "Red Player"}
+		"room": "oslo-3",
+		"player": {"id": "black", "name": "Black Player"}
 	}`)
 
 	request := httptest.NewRequest(
@@ -49,8 +54,7 @@ func TestCreateRoom(t *testing.T) {
 	}
 }
 
-
-func TestGetRoomAfterCreation(t *testing.T) {
+func TestGetRoom(t *testing.T) {
 	store := setupStore(t)
 	mux := http.NewServeMux()
 
@@ -61,16 +65,55 @@ func TestGetRoomAfterCreation(t *testing.T) {
 		"/api/oslo-conquest/rooms/oslo-1",
 		nil)
 	response := httptest.NewRecorder()
-
 	mux.ServeHTTP(response, request)
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d; got %d", http.StatusOK, response.Code)
 	}
 
-	responseBody := response.Body.String()
-	if !strings.Contains(responseBody, `"ID":"oslo-1"`) {
-		t.Fatalf("expected response body to contain room oslo-1; got %s", responseBody)
+	var room Room
+	if err := json.NewDecoder(response.Body).Decode(&room); err != nil {
+		t.Fatalf("decode response: %v", err)
 	}
 
+	if room.RoomID != "oslo-1" {
+		t.Fatalf("expected response body to contain room oslo-1; got %s", room.RoomID)
+	}
+
+}
+
+func TestListRooms(t *testing.T) {
+	store := setupStore(t)
+	mux := http.NewServeMux()
+	registerOsloConquestRoutes(mux, store)
+
+	request := httptest.NewRequest(
+		http.MethodGet,
+		"/api/oslo-conquest/rooms",
+		nil,
+	)
+	response := httptest.NewRecorder()
+
+	mux.ServeHTTP(response, request)
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
+	}
+
+	var rooms []RoomInfo
+	if err := json.NewDecoder(response.Body).Decode(&rooms); err != nil {
+		t.Fatalf("decode response body: %v", err)
+	}
+
+	contains := func(roomID string) bool {
+		for _, r := range rooms {
+			if r.RoomID == RoomID(roomID) {
+				return true
+			}
+		}
+		return false
+	}
+
+	if !contains("oslo-1") || !contains("oslo-2") {
+		t.Fatalf("Expected response body to contain rooms oslo-1 and oslo-2; got %+v", rooms)
+	}
 }

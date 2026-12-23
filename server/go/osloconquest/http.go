@@ -3,6 +3,7 @@ package osloconquest
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 )
 
 type createRoomRequest struct {
@@ -16,17 +17,33 @@ type playerRequest struct {
 }
 
 func registerOsloConquestRoutes(mux *http.ServeMux, store *RoomStore) {
-	mux.HandleFunc("/api/oslo-conquest/rooms", handleCreateRoom(store))
-	mux.HandleFunc("/api/oslo-conquest/rooms/", handleGetRoom(store))
-}
+	//This route handles requests for creating and listing rooms
+	mux.HandleFunc("/api/oslo-conquest/rooms",
+		func(w http.ResponseWriter, r *http.Request) {
+			switch r.Method {
+				case http.MethodPost:
+					handleCreateRoom(store).ServeHTTP(w, r)
+				case http.MethodGet:
+					handleListRooms(store).ServeHTTP(w, r)
+				default:
+					http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			}
+		})
+	//This route handles requests for specific rooms by ID
+	mux.HandleFunc("/api/oslo-conquest/rooms/",
+		func(w http.ResponseWriter, r *http.Request) {
+			switch r.Method {
+				case http.MethodGet:
+					handleGetRoom(store).ServeHTTP(w, r)
+				default:
+					http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+				}
+		})
 
+}
 
 func handleCreateRoom(store *RoomStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
 		var req createRoomRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
@@ -49,11 +66,7 @@ func handleCreateRoom(store *RoomStore) http.HandlerFunc {
 
 func handleGetRoom(store *RoomStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-		roomId := r.URL.Path[len("/api/oslo-conquest/rooms/"):]
+		roomId := strings.TrimPrefix(r.URL.Path, "/api/oslo-conquest/rooms/")
 		room, found := store.GetRoom(roomId)
 		if !found {
 			http.Error(w, "room not found", http.StatusNotFound)
@@ -61,5 +74,13 @@ func handleGetRoom(store *RoomStore) http.HandlerFunc {
 		}
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(room)
+	}
+}
+
+func handleListRooms(store *RoomStore) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		rooms := store.ListRooms()
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(rooms)
 	}
 }

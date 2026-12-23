@@ -57,8 +57,8 @@ func TestNewWaitingRoom(t *testing.T) {
 
 	room := NewWaitingRoom("room-1", player)
 
-	if room.ID != "room-1" {
-		t.Errorf("room ID = %q, want %q", room.ID, "room-1")
+	if room.RoomID != "room-1" {
+		t.Errorf("room ID = %q, want %q", room.RoomID, "room-1")
 	}
 	if room.Phase != PhaseWaiting {
 		t.Errorf("phase = %q, want %q", room.Phase, PhaseWaiting)
@@ -179,8 +179,8 @@ func TestSummarizeRooms(t *testing.T) {
 	}
 
 	info := roomInfos[0]
-	if info.Room != "room-1" {
-		t.Errorf("room = %q, want %q", info.Room, "room-1")
+	if info.RoomID != "room-1" {
+		t.Errorf("room = %q, want %q", info.RoomID, "room-1")
 	}
 	if info.PlayerCount != 1 {
 		t.Errorf("player count = %d, want 1", info.PlayerCount)

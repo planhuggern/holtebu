@@ -19,7 +19,7 @@ func isBlankPlayerID(playerID PlayerID) bool {
 func NewWaitingRoom(id string, player Player) Room {
 
 	return Room{
-		ID:          id,
+		RoomID:      RoomID(id),
 		Players:     []Player{player},
 		Territories: make(map[MapNodeID]MapNode),
 		Phase:       PhaseWaiting,
@@ -108,7 +108,7 @@ func summarizeRooms(rooms map[string]Room) []RoomInfo {
 		}
 
 		info := RoomInfo{
-			Room:        room.ID,
+			RoomID:      room.RoomID,
 			PlayerCount: len(room.Players),
 			MaxPlayers:  MaxPlayers,
 			Started:     room.Started,
