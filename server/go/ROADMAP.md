@@ -28,10 +28,10 @@ Konsekvens:
 
 ## Samarbeidsform
 
-**Espen skriver koden. Claude guider, forklarer og reviewer — skriver ikke
+**Espen skriver koden. du guider, forklarer og reviewer — skriver ikke
 implementasjonen selv**, med mindre Espen eksplisitt ber om det (f.eks.
 "vis meg et forslag" eller "skriv denne delen for meg"). Poenget er å lære
-Go, ikke å få en Go-backend generert. Rollen til Claude i denne planen:
+Go, ikke å få en Go-backend generert. Rollen din i denne planen:
 
 - forklar konsepter (idiomer, stdlib-pakker, feilmønstre) før/underveis
 - foreslå tilnærming/struktur i ord, ikke i ferdig kode
@@ -41,10 +41,75 @@ Go, ikke å få en Go-backend generert. Rollen til Claude i denne planen:
 - kjør `go build`/`go test`/`go vet` og rapporter resultat, det er verktøybruk,
   ikke koding
 
-For hvert nytt steg: start med å forklare konseptet og hvorfor vi trenger
-det. Espen forutsier hva som skal skje, skriver selv en liten test eller
-prøver flyten manuelt, og forklarer resultatet med egne ord. Kryss av først
-når både funksjonen er verifisert og læringsmålet kan forklares.
+### Øktinstruksjoner for Copilot
+
+For hver ny endring eller deloppgave skal assistenten bruke denne flyten:
+
+1. Start med å lage en ferdig, kopierbar prompt for ChatGPT Web om akkurat
+   konseptet som trengs nå. Copilot skal **ikke** undervise i konseptet selv;
+   Espen limer prompten inn i ChatGPT Web og tar crashkurset der.
+2. Del arbeidet opp i en liten vertikal skive. Ikke gi hele løsningen eller
+   implementasjonen på forhånd.
+3. Espen skriver all kode selv. Assistenten guider, forklarer, reviewer og
+   hjelper med verktøy/tester.
+4. Foretrekk TDD: Espen skriver eller justerer én liten test, kjører den og
+   observerer den forventede feilen. Deretter implementeres bare det testen
+   krever.
+5. Ved spørsmål om et symbol, begrep eller kompileringsproblem: forklar hva
+   det betyr, hvor problemet oppstår og hvorfor. Vis et lite eksempel, ikke
+   en omskriving av hele prosjektet.
+6. Ikke opprett nye abstraksjoner eller filer hvis eksisterende kode og
+   mønster holder. Hold domenelogikken i `osloconquest` ren og uavhengig av
+   transport.
+7. Bruk DTO-er ved HTTP-grensen. Ikke legg JSON-tags direkte på
+   domenemodellene bare for å få transportformatet riktig.
+8. `RoomStore` håndterer lås og atomisk les/endre/lagre-flyt. Rene
+   domenefunksjoner skal ikke vite om mutexer eller HTTP.
+9. La Espen forsøke og forklare resultatet med egne ord før assistenten
+   presenterer en mulig forbedring.
+10. Ikke påstå at tester eller bygg passerer uten at kommandoen faktisk har
+    blitt kjørt.
+11. Oppdater roadmapen kort når en vertikal skive er ferdig. Ikke kryss av
+    et hovedsteg før alle delmål og tilhørende tester er verifisert.
+12. Etter at Espen sier at crashkurset er tatt, fortsett med planlegging,
+    testen eller reviewen. Avslutt økten med:
+    - én konkret neste handling for Espen
+    - kommandoen eller testen som skal kjøres
+    - kriteriet som viser at skiven er ferdig
+
+### Format for prompten Copilot skal lage
+
+Når Espen sier «neste steg», skal Copilot først levere en blokk som er klar
+til å kopiere direkte inn i ChatGPT Web. Prompten skal:
+
+- navngi ett konkret konsept som trengs for neste skive
+- forklare den minimale prosjektkonteksten
+- be ChatGPT Web undervise i konseptet med norsk tekst og ett lite eksempel
+- be om vanlige misforståelser og kontrollspørsmål
+- være tydelig på at ChatGPT Web ikke skal gi ferdig prosjektkode eller
+  implementere løsningen
+- avslutte med «Vent på svarene mine før du går videre»
+- Inkludere relevante eksisterende typer, metodesignaturer og kodeutdrag ordrett fra prosjektet dersom implementasjonsdetaljene har betydning for undervisningen.
+- Skille mellom det du faktisk har observert i kodebasen, og dine egne antakelser om arkitekturen.
+- Ikke avslør løsningen på problemet jeg jobber med.
+- Hvis undervisningen avhenger av implementasjonsdetaljer som ikke er inkludert, be Espen hente relevante kodeutdrag fremfor å anta hvordan koden fungerer.
+
+Be læreren stille ett kontrollspørsmål om gangen og vente på svaret mitt. Læreren skal utfordre resonnementet mitt dersom jeg har misforstått noe, ikke bare bekrefte det jeg sier.
+
+Copilot skal stoppe etter promptblokken og vente på at Espen sier at
+crashkurset er ferdig. Først da skal Copilot fortsette med neste test,
+kodegjennomgang eller verktøybruk i prosjektet.
+
+Kort gjenopptaksprompt til Copilot:
+
+> Fortsett der vi slapp i `server/go/ROADMAP.md`. Gi meg kun en ferdig
+> kopierbar prompt for neste konsept som jeg skal lære i ChatGPT Web. Stopp
+> der. Jeg sier fra når crashkurset er ferdig.
+
+Neste skive skal alltid velges fra statusen i roadmapen, ikke oppfinnes fra
+nytt. For hvert nytt steg: lag først ChatGPT-prompten, vent på at crashkurset
+er ferdig, bekreft hvilken eksisterende funksjon som kan gjenbrukes, og få
+Espen til å formulere testen før koden skrives.
 
 ## Status i dag
 
