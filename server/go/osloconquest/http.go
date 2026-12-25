@@ -27,16 +27,15 @@ type joinRoomRequest struct {
 	Player playerRequest `json:"player"`
 }
 
-
 type RoomResponse struct {
-	RoomID         RoomID `json:"roomId"`
-	Players        []Player `json:"players"`
+	RoomID         RoomID                `json:"roomId"`
+	Players        []Player              `json:"players"`
 	Territories    map[MapNodeID]MapNode `json:"territories"`
-	Phase          Phase `json:"phase"`
-	Started        bool `json:"started"`
-	ActivePlayerID *PlayerID `json:"activePlayerId"`
-	WinnerID       *PlayerID `json:"winnerId"`
-	Log            []LogEntry `json:"log"`
+	Phase          Phase                 `json:"phase"`
+	Started        bool                  `json:"started"`
+	ActivePlayerID *PlayerID             `json:"activePlayerId"`
+	WinnerID       *PlayerID             `json:"winnerId"`
+	Log            []LogEntry            `json:"log"`
 }
 
 type roomListResponse struct {
@@ -44,15 +43,15 @@ type roomListResponse struct {
 }
 
 type RoomInfoResponse struct {
-	RoomID      RoomID `json:"roomId"`
-	PlayerCount int    `json:"playerCount"`
-	MaxPlayers  int    `json:"maxPlayers"`
-	Started     bool   `json:"started"`
-	Phase       Phase  `json:"phase"`
-	Status      string `json:"status"`
-	OwnerID     PlayerID `json:"ownerId"`
+	RoomID      RoomID     `json:"roomId"`
+	PlayerCount int        `json:"playerCount"`
+	MaxPlayers  int        `json:"maxPlayers"`
+	Started     bool       `json:"started"`
+	Phase       Phase      `json:"phase"`
+	Status      string     `json:"status"`
+	OwnerID     PlayerID   `json:"ownerId"`
 	PlayerIDs   []PlayerID `json:"playerIds"`
-	Players     []string `json:"players"`
+	Players     []string   `json:"players"`
 }
 
 func toRoomResponse(room Room) RoomResponse {
@@ -97,12 +96,12 @@ func registerOsloConquestRoutes(mux *http.ServeMux, store *RoomStore) {
 	mux.HandleFunc("/api/oslo-conquest/rooms",
 		func(w http.ResponseWriter, r *http.Request) {
 			switch r.Method {
-				case http.MethodPost:
-					handleCreateRoom(store).ServeHTTP(w, r)
-				case http.MethodGet:
-					handleListRooms(store).ServeHTTP(w, r)
-				default:
-					http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			case http.MethodPost:
+				handleCreateRoom(store).ServeHTTP(w, r)
+			case http.MethodGet:
+				handleListRooms(store).ServeHTTP(w, r)
+			default:
+				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			}
 		})
 	//This route handles requests for specific rooms by ID
@@ -110,13 +109,14 @@ func registerOsloConquestRoutes(mux *http.ServeMux, store *RoomStore) {
 		func(w http.ResponseWriter, r *http.Request) {
 			if strings.HasSuffix(r.URL.Path, "/join") {
 				handleJoinRoom(store).ServeHTTP(w, r)
+			} else if strings.HasSuffix(r.URL.Path, "/bot") && r.Method == http.MethodPost {
+				handleCreateBotRoom(store).ServeHTTP(w, r)
 			} else if r.Method == http.MethodGet {
 				handleGetRoom(store).ServeHTTP(w, r)
 			} else {
 				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			}
 		})
-
 
 }
 
@@ -163,7 +163,6 @@ func handleListRooms(store *RoomStore) http.HandlerFunc {
 	}
 }
 
-
 func handleJoinRoom(store *RoomStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
@@ -177,9 +176,9 @@ func handleJoinRoom(store *RoomStore) http.HandlerFunc {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		
+
 		player := toPlayer(req.Player)
-		
+
 		addRoomCallback := func(room Room) (Room, error) {
 			return AddPlayer(room, player)
 		}
@@ -189,6 +188,26 @@ func handleJoinRoom(store *RoomStore) http.HandlerFunc {
 			return
 		}
 		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(toRoomResponse(room))
+	}
+}
+
+func handleCreateBotRoom(store *RoomStore) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		roomId := strings.TrimPrefix(r.URL.Path, "/api/oslo-conquest/rooms/")
+		roomId = strings.TrimSuffix(roomId, "/bot")
+		var req createRoomRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		player := toPlayer(req.Player)
+		room, err := store.CreateBotRoom(roomId, player)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		w.WriteHeader(http.StatusCreated)
 		json.NewEncoder(w).Encode(toRoomResponse(room))
 	}
 }

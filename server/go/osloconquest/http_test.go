@@ -173,3 +173,45 @@ func TestJoinRoomSuccess(t *testing.T) {
 		t.Fatalf("expected response body to contain room oslo-1; got %s", room.RoomID)
 	}
 }
+
+
+func TestCreateBotRoom(t *testing.T) {
+	store := setupStore(t)
+	mux := http.NewServeMux()
+	registerOsloConquestRoutes(mux, store)
+
+	body := strings.NewReader(`{
+		"player": {"id": "bot", "name": "Bot Player"}
+	}`)
+
+	request := httptest.NewRequest(
+		http.MethodPost,
+		"/api/oslo-conquest/rooms/bot",
+		body)
+	request.Header.Set("Content-Type", "application/json")
+
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+
+	if response.Code != http.StatusCreated {
+		t.Fatalf("expected status %d; got %d", http.StatusCreated, response.Code)
+	}
+
+	var room RoomResponse
+	if err := json.NewDecoder(response.Body).Decode(&room); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+
+	if room.RoomID != "bot" {
+		t.Fatalf("expected response body to contain room bot; got %s", room.RoomID)
+	}
+	if len(room.Players) != 2 {
+		t.Fatalf("expected 2 players in room; got %d", len(room.Players))
+	}
+	if !room.Started {
+		t.Fatalf("expected room to be started; got not started")
+	}
+	
+
+}
+	

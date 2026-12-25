@@ -55,7 +55,7 @@ func TestNewWaitingRoom(t *testing.T) {
 		Name: "Espen",
 	}
 
-	room := NewWaitingRoom("room-1", player)
+	room := NewWaitingRoom("room-1", player)	
 
 	if room.RoomID != "room-1" {
 		t.Errorf("room ID = %q, want %q", room.RoomID, "room-1")
@@ -263,7 +263,7 @@ func TestCreateWaitingRoomRejectsPlayerAlreadyInAnotherRoom(t *testing.T) {
 		"room-1": NewWaitingRoom("room-1", espen),
 	}
 
-	updatedRooms, err := createWaitingRoom(rooms, "room-2", espen)
+	updatedRooms, err := createRoom(rooms, "room-2", espen, waitingRoomConstructor)
 
 	if err != ErrPlayerAlreadyInRoom {
 		t.Errorf("error = %v, want ErrPlayerAlreadyInRoom", err)
@@ -276,9 +276,10 @@ func TestCreateWaitingRoomRejectsPlayerAlreadyInAnotherRoom(t *testing.T) {
 func TestCreateWaitingRoomRejectsBlankPlayerID(t *testing.T) {
 	rooms := map[string]Room{}
 
-	updatedRooms, err := createWaitingRoom(rooms, "room-1", Player{
+	updatedRooms, err := createRoom(rooms, "room-1", Player{
+		ID: "",
 		Name: "Anonymous",
-	})
+	}, waitingRoomConstructor)
 
 	if err != ErrInvalidPlayer {
 		t.Errorf("error = %v, want ErrInvalidPlayer", err)
@@ -296,10 +297,10 @@ func TestCreateWaitingRoomRejectsExistingRoomID(t *testing.T) {
 		}),
 	}
 
-	updatedRooms, err := createWaitingRoom(rooms, "room-1", Player{
+	updatedRooms, err := createRoom(rooms, "room-1", Player{
 		ID:   "player-2",
 		Name: "Ada",
-	})
+	}, waitingRoomConstructor)
 
 	if err != ErrRoomExists {
 		t.Errorf("error = %v, want ErrRoomExists", err)
@@ -317,10 +318,14 @@ func TestCreateWaitingRoomAddsRoomWithoutMutatingInput(t *testing.T) {
 		}),
 	}
 
-	updatedRooms, err := createWaitingRoom(rooms, "room-2", Player{
+	updatedRooms, err := createRoom(rooms, "room-2", Player{
+		ID:   "player-1",
+		Name: "Espen",	
+	}, waitingRoomConstructor)
+	updatedRooms, err = createRoom(updatedRooms, "room-2", Player{
 		ID:   "player-2",
 		Name: "Ada",
-	})
+	}, waitingRoomConstructor)
 
 	if err != nil {
 		t.Fatalf("createWaitingRoom returned an error: %v", err)
@@ -337,9 +342,9 @@ func TestCreateWaitingRoomAddsRoomWithoutMutatingInput(t *testing.T) {
 }
 
 func TestNewBotRoomRejectsBlankPlayerID(t *testing.T) {
-	_, err := NewBotRoom("room-1", Player{
+	_, err := createRoom(map[string]Room{}, "room-1", Player{
 		Name: "Anonymous",
-	})
+	}, NewBotRoom)
 
 	if err != ErrInvalidPlayer {
 		t.Errorf("error = %v, want ErrInvalidPlayer", err)

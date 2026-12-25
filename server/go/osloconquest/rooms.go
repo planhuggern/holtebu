@@ -12,12 +12,11 @@ var ErrRoomExists = errors.New("room already exists")
 var ErrInvalidPlayer = errors.New("player ID is required")
 var ErrPlayerAlreadyInRoom = errors.New("player is already in a room")
 
-func isBlankPlayerID(playerID PlayerID) bool {
-	return strings.TrimSpace(string(playerID)) == ""
-}
+type RoomConstructor func(id string, player Player) (Room, error)
+
 
 func NewWaitingRoom(id string, player Player) Room {
-
+	
 	return Room{
 		RoomID:      RoomID(id),
 		Players:     []Player{player},
@@ -28,8 +27,34 @@ func NewWaitingRoom(id string, player Player) Room {
 		},
 	}
 }
+// waitingRoomConstructor adapts NewWaitingRoom to the
+// RoomConstructor function type.
+func waitingRoomConstructor(id string, player Player) (Room, error) {
+	return NewWaitingRoom(id, player), nil
+}
 
-func createWaitingRoom(rooms map[string]Room, id string, player Player) (map[string]Room, error) {
+func NewBotRoom(id string, player Player) (Room, error) {
+	room := NewWaitingRoom(id, player)
+	for i := 1; i < MaxPlayers; i++ {
+		bot := Player{
+			ID:    PlayerID(fmt.Sprintf("bot-%d", i)),
+			Name:  fmt.Sprintf("Bot %d", i),
+			IsBot: true,
+		}
+		updatedRoom, err := AddPlayer(room, bot)
+		if err != nil {
+			return Room{}, err
+		}
+		room = updatedRoom
+	}
+	return room, nil
+}
+
+func isBlankPlayerID(playerID PlayerID) bool {
+	return strings.TrimSpace(string(playerID)) == ""
+}
+
+func createRoom(rooms map[string]Room, id string, player Player, constructor RoomConstructor) (map[string]Room, error) {
 	if isBlankPlayerID(player.ID) {
 		return rooms, ErrInvalidPlayer
 	}
@@ -45,7 +70,10 @@ func createWaitingRoom(rooms map[string]Room, id string, player Player) (map[str
 
 	updatedRooms := make(map[string]Room, len(rooms)+1)
 	maps.Copy(updatedRooms, rooms)
-	room := NewWaitingRoom(id, player)
+	room, err := constructor(id, player)
+	if err != nil {
+		return rooms, err
+	}
 	updatedRooms[id] = room
 	return updatedRooms, nil
 }
@@ -127,23 +155,3 @@ func summarizeRooms(rooms map[string]Room) []RoomInfo {
 	return roomInfos
 }
 
-func NewBotRoom(id string, player Player) (Room, error) {
-	if isBlankPlayerID(player.ID) {
-		return Room{}, ErrInvalidPlayer
-	}
-
-	room := NewWaitingRoom(id, player)
-	for i := 1; i < MaxPlayers; i++ {
-		bot := Player{
-			ID:    PlayerID(fmt.Sprintf("bot-%d", i)),
-			Name:  fmt.Sprintf("Bot %d", i),
-			IsBot: true,
-		}
-		updatedRoom, err := AddPlayer(room, bot)
-		if err != nil {
-			return Room{}, err
-		}
-		room = updatedRoom
-	}
-	return room, nil
-}

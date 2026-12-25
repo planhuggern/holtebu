@@ -18,15 +18,24 @@ func NewRoomStore() *RoomStore {
 	}
 }
 
+func (store *RoomStore) CreateBotRoom(roomID string, player Player) (Room, error) {
+	return store.createRoom(roomID, player, NewBotRoom)
+}
+
+
 func (store *RoomStore) CreateWaitingRoom(roomID string, player Player) (Room, error) {
+	return store.createRoom(roomID, player, waitingRoomConstructor)
+}	
+
+func (store *RoomStore) createRoom(roomID string, player Player, constructor RoomConstructor) (Room, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
-	rooms, err := createWaitingRoom(store.rooms, roomID, player)
+	rooms, err := createRoom(store.rooms, roomID, player, constructor)
 	if err != nil {
 		return Room{}, err
 	}
 	store.rooms = rooms
-	return rooms[roomID], nil
+	return store.rooms[roomID], nil
 }
 
 func (store *RoomStore) GetRoom(roomID string) (Room, bool) {
