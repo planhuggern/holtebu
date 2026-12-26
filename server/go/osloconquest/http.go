@@ -91,7 +91,8 @@ func toRoomListResponse(rooms []RoomInfo) roomListResponse {
 	}
 }
 
-func registerOsloConquestRoutes(mux *http.ServeMux, store *RoomStore) {
+func NewHandler(store *RoomStore) http.Handler {
+	mux := http.NewServeMux()
 	//This route handles requests for creating and listing rooms
 	mux.HandleFunc("/api/oslo-conquest/rooms",
 		func(w http.ResponseWriter, r *http.Request) {
@@ -118,6 +119,7 @@ func registerOsloConquestRoutes(mux *http.ServeMux, store *RoomStore) {
 			}
 		})
 
+	return mux
 }
 
 func handleCreateRoom(store *RoomStore) http.HandlerFunc {

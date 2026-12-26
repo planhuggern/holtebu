@@ -30,9 +30,8 @@ func setupStore(t *testing.T) *RoomStore {
 
 func TestCreateRoom(t *testing.T) {
 	store := setupStore(t)
-	mux := http.NewServeMux()
 
-	registerOsloConquestRoutes(mux, store)
+	mux := NewHandler(store)
 
 	body := strings.NewReader(`{
 		"room": "oslo-3",
@@ -56,9 +55,7 @@ func TestCreateRoom(t *testing.T) {
 
 func TestGetRoom(t *testing.T) {
 	store := setupStore(t)
-	mux := http.NewServeMux()
-
-	registerOsloConquestRoutes(mux, store)
+	mux := NewHandler(store)
 
 	request := httptest.NewRequest(
 		http.MethodGet,
@@ -84,8 +81,7 @@ func TestGetRoom(t *testing.T) {
 
 func TestListRooms(t *testing.T) {
 	store := setupStore(t)
-	mux := http.NewServeMux()
-	registerOsloConquestRoutes(mux, store)
+	mux := NewHandler(store)
 
 	request := httptest.NewRequest(
 		http.MethodGet,
@@ -119,11 +115,9 @@ func TestListRooms(t *testing.T) {
 	}
 }
 
-
 func TestJoinRoomSuccess(t *testing.T) {
 	store := setupStore(t)
-	mux := http.NewServeMux()
-	registerOsloConquestRoutes(mux, store)
+	mux := NewHandler(store)
 
 	body := strings.NewReader(`{
 		"player": {"id": "green", "name": "Green Player"}
@@ -147,7 +141,7 @@ func TestJoinRoomSuccess(t *testing.T) {
 		"/api/oslo-conquest/rooms/oslo-1",
 		nil)
 	response = httptest.NewRecorder()
-	mux.ServeHTTP(response, request)	
+	mux.ServeHTTP(response, request)
 	if response.Code != http.StatusOK {
 		t.Fatalf("get room status = %d, want %d", response.Code, http.StatusOK)
 	}
@@ -177,8 +171,7 @@ func TestJoinRoomSuccess(t *testing.T) {
 
 func TestCreateBotRoom(t *testing.T) {
 	store := setupStore(t)
-	mux := http.NewServeMux()
-	registerOsloConquestRoutes(mux, store)
+	mux := NewHandler(store)
 
 	body := strings.NewReader(`{
 		"player": {"id": "bot", "name": "Bot Player"}
@@ -211,7 +204,5 @@ func TestCreateBotRoom(t *testing.T) {
 	if !room.Started {
 		t.Fatalf("expected room to be started; got not started")
 	}
-	
 
 }
-	
