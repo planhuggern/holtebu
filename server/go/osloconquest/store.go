@@ -12,10 +12,16 @@ type RoomStore struct {
 	rooms map[string]Room
 }
 
-func NewRoomStore() *RoomStore {
-	return &RoomStore{
-		rooms: make(map[string]Room),
-	}
+func NewRoomStore(rooms ...Room) *RoomStore {
+    store := &RoomStore{
+        rooms: make(map[string]Room),
+    }
+
+    for _, room := range rooms {
+        store.rooms[string(room.RoomID)] = room
+    }
+
+    return store
 }
 
 func (store *RoomStore) CreateBotRoom(roomID string, player Player) (Room, error) {
