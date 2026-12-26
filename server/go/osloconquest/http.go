@@ -2,9 +2,23 @@ package osloconquest
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 )
+
+func errorStatus(err error) int {
+	switch {
+	case errors.Is(err, ErrInvalidPlayer):
+		return http.StatusBadRequest
+	case errors.Is(err, ErrRoomNotFound):
+		return http.StatusNotFound
+	case errors.Is(err, ErrRoomFull), errors.Is(err, ErrRoomExists), errors.Is(err, ErrPlayerAlreadyInRoom):
+		return http.StatusConflict
+	default:
+		return http.StatusInternalServerError
+	}
+}
 
 type createRoomRequest struct {
 	Room   string        `json:"room"`
@@ -181,12 +195,12 @@ func handleJoinRoom(store *RoomStore) http.HandlerFunc {
 
 		player := toPlayer(req.Player)
 
-		addRoomCallback := func(room Room) (Room, error) {
+		addPlayerCallback := func(room Room) (Room, error) {
 			return AddPlayer(room, player)
 		}
-		room, err := store.UpdateRoom(roomId, addRoomCallback)
+		room, err := store.UpdateRoom(roomId, addPlayerCallback)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			http.Error(w, err.Error(), errorStatus(err))
 			return
 		}
 		w.WriteHeader(http.StatusOK)
