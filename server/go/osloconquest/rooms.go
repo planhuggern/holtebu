@@ -14,9 +14,8 @@ var ErrPlayerAlreadyInRoom = errors.New("player is already in a room")
 
 type RoomConstructor func(id string, player Player) (Room, error)
 
-
 func NewWaitingRoom(id string, player Player) Room {
-	
+
 	return Room{
 		RoomID:      RoomID(id),
 		Players:     []Player{player},
@@ -27,6 +26,7 @@ func NewWaitingRoom(id string, player Player) Room {
 		},
 	}
 }
+
 // waitingRoomConstructor adapts NewWaitingRoom to the
 // RoomConstructor function type.
 func waitingRoomConstructor(id string, player Player) (Room, error) {
@@ -154,4 +154,3 @@ func summarizeRooms(rooms map[string]Room) []RoomInfo {
 	}
 	return roomInfos
 }
-

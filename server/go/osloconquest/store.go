@@ -1,8 +1,8 @@
 package osloconquest
 
 import (
-	"sync"
 	"errors"
+	"sync"
 )
 
 var ErrRoomNotFound = errors.New("room not found")
@@ -13,25 +13,24 @@ type RoomStore struct {
 }
 
 func NewRoomStore(rooms ...Room) *RoomStore {
-    store := &RoomStore{
-        rooms: make(map[string]Room),
-    }
+	store := &RoomStore{
+		rooms: make(map[string]Room),
+	}
 
-    for _, room := range rooms {
-        store.rooms[string(room.RoomID)] = room
-    }
+	for _, room := range rooms {
+		store.rooms[string(room.RoomID)] = room
+	}
 
-    return store
+	return store
 }
 
 func (store *RoomStore) CreateBotRoom(roomID string, player Player) (Room, error) {
 	return store.createRoom(roomID, player, NewBotRoom)
 }
 
-
 func (store *RoomStore) CreateWaitingRoom(roomID string, player Player) (Room, error) {
 	return store.createRoom(roomID, player, waitingRoomConstructor)
-}	
+}
 
 func (store *RoomStore) createRoom(roomID string, player Player, constructor RoomConstructor) (Room, error) {
 	store.mu.Lock()

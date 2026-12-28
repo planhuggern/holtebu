@@ -55,7 +55,7 @@ func TestNewWaitingRoom(t *testing.T) {
 		Name: "Espen",
 	}
 
-	room := NewWaitingRoom("room-1", player)	
+	room := NewWaitingRoom("room-1", player)
 
 	if room.RoomID != "room-1" {
 		t.Errorf("room ID = %q, want %q", room.RoomID, "room-1")
@@ -277,7 +277,7 @@ func TestCreateWaitingRoomRejectsBlankPlayerID(t *testing.T) {
 	rooms := map[string]Room{}
 
 	updatedRooms, err := createRoom(rooms, "room-1", Player{
-		ID: "",
+		ID:   "",
 		Name: "Anonymous",
 	}, waitingRoomConstructor)
 
@@ -320,7 +320,7 @@ func TestCreateWaitingRoomAddsRoomWithoutMutatingInput(t *testing.T) {
 
 	updatedRooms, err := createRoom(rooms, "room-2", Player{
 		ID:   "player-1",
-		Name: "Espen",	
+		Name: "Espen",
 	}, waitingRoomConstructor)
 	updatedRooms, err = createRoom(updatedRooms, "room-2", Player{
 		ID:   "player-2",
