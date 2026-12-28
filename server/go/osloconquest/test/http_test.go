@@ -1,0 +1,45 @@
+package osloconquest_test
+
+import (
+	. "holtebu-server/osloconquest"
+	"net/http"
+	"testing"
+)
+
+func TestJoinRoomSuccess(t *testing.T) {
+	store := NewRoomStore(
+		fixtureWaitingRoom("oslo-1", fixturePlayer("red")),
+		fixtureWaitingRoom("oslo-2", fixturePlayer("blue")),
+	)
+
+	client := newTestClient(t, store)
+	body := `{
+		"player": {"id": "green", "name": "Green Player"}
+	}`
+
+	client.post(
+		"/rooms/oslo-1/join",
+		body,
+		http.StatusOK,
+	)
+
+	joinedRoom := client.getRoom(
+		"oslo-1",
+	)
+
+	if len(joinedRoom.Players) != 2 {
+		t.Fatalf("expected 2 players in room; got %d", len(joinedRoom.Players))
+	}
+
+	if joinedRoom.Phase != PhaseSetup {
+		t.Fatalf("expected room phase to be in setup; got %s", joinedRoom.Phase)
+	}
+
+	if !joinedRoom.Started {
+		t.Fatalf("expected room to be started; got not started")
+	}
+
+	if joinedRoom.RoomID != "oslo-1" {
+		t.Fatalf("expected response body to contain room oslo-1; got %s", joinedRoom.RoomID)
+	}
+}
