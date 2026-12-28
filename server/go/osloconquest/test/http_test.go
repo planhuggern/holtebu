@@ -62,3 +62,19 @@ func TestJoinRoomSuccess(t *testing.T) {
 		t.Fatalf("expected response body to contain room oslo-1; got %s", joinedRoom.RoomID)
 	}
 }
+
+func TestGetRoom(t *testing.T) {
+	client := newTestClient(t,
+		NewRoomStore(
+			fixtureWaitingRoom("oslo-1", fixturePlayer("red")),
+		),
+	)
+
+	room := client.getRoom(
+		"oslo-1",
+	)
+
+	if room.RoomID != "oslo-1" {
+		t.Fatalf("expected response body to contain room oslo-1; got %s", room.RoomID)
+	}
+}
