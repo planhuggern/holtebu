@@ -131,3 +131,54 @@ func TestCreateBotRoom(t *testing.T) {
 	}
 
 }
+
+func TestJoinRoomErrors(t *testing.T) {
+	tests := []struct {
+		name       string
+		roomID     string
+		body       string
+		wantStatus int
+		setupStore func(t *testing.T) *TestClient
+	}{
+		{
+			name:       "room not found",
+			roomID:     "nonexistent",
+			body:       `{"player": {"id": "green", "name": "Green Player"}}`,
+			wantStatus: http.StatusNotFound,
+			setupStore: fixtureStore,
+		},
+		{
+			name:       "invalid JSON",
+			roomID:     "oslo-1",
+			body:       `{"player": {"id": "green", "name": "Green Player"`,
+			wantStatus: http.StatusBadRequest,
+			setupStore: fixtureStore,
+		},
+		{
+			name:       "missing player ID",
+			roomID:     "oslo-1",
+			body:       `{"player": {"id": "", "name": "Blue Player"}}`,
+			wantStatus: http.StatusBadRequest,
+			setupStore: fixtureStore	,
+		},
+		{
+			name:       "room full",
+			roomID:     "oslo-1",
+			body:       `{"player": {"id": "blue", "name": ""}}`,
+			wantStatus: http.StatusConflict,
+			setupStore: fixtureStoreWithFullRoom,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			testClient := tt.setupStore(t)
+
+			testClient.post(
+				"/rooms/"+tt.roomID+"/join",
+				tt.body,
+				tt.wantStatus,
+			)
+		})
+	}
+}
