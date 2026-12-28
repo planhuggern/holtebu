@@ -78,3 +78,27 @@ func TestGetRoom(t *testing.T) {
 		t.Fatalf("expected response body to contain room oslo-1; got %s", room.RoomID)
 	}
 }
+
+func TestListRooms(t *testing.T) {
+	client := newTestClient(t,
+		NewRoomStore(
+			fixtureWaitingRoom("oslo-1", fixturePlayer("red")),
+			fixtureWaitingRoom("oslo-2", fixturePlayer("blue")),
+		),
+	)
+
+	body := client.listRooms()
+
+	contains := func(roomID string) bool {
+		for _, r := range body.Rooms {
+			if r.RoomID == RoomID(roomID) {
+				return true
+			}
+		}
+		return false
+	}
+
+	if !contains("oslo-1") || !contains("oslo-2") {
+		t.Fatalf("Expected response body to contain rooms oslo-1 and oslo-2; got %+v", body.Rooms)
+	}
+}

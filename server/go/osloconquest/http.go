@@ -52,7 +52,7 @@ type RoomResponse struct {
 	Log            []LogEntry            `json:"log"`
 }
 
-type roomListResponse struct {
+type RoomListResponse struct {
 	Rooms []RoomInfoResponse `json:"rooms"`
 }
 
@@ -95,12 +95,12 @@ func toRoomInfoResponse(info RoomInfo) RoomInfoResponse {
 	}
 }
 
-func toRoomListResponse(rooms []RoomInfo) roomListResponse {
+func toRoomListResponse(rooms []RoomInfo) RoomListResponse {
 	res := make([]RoomInfoResponse, len(rooms))
 	for i, info := range rooms {
 		res[i] = toRoomInfoResponse(info)
 	}
-	return roomListResponse{
+	return RoomListResponse{
 		Rooms: res,
 	}
 }

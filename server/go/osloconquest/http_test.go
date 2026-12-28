@@ -40,41 +40,7 @@ func setupFullRoomStore(t *testing.T) *RoomStore {
 	return store
 }
 
-func TestListRooms(t *testing.T) {
-	store := setupStore(t)
-	mux := NewHandler(store)
 
-	request := httptest.NewRequest(
-		http.MethodGet,
-		"/api/oslo-conquest/rooms",
-		nil,
-	)
-	response := httptest.NewRecorder()
-
-	mux.ServeHTTP(response, request)
-	if response.Code != http.StatusOK {
-		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
-	}
-
-	var body roomListResponse
-
-	if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
-		t.Fatalf("decode response body: %v", err)
-	}
-
-	contains := func(roomID string) bool {
-		for _, r := range body.Rooms {
-			if r.RoomID == RoomID(roomID) {
-				return true
-			}
-		}
-		return false
-	}
-
-	if !contains("oslo-1") || !contains("oslo-2") {
-		t.Fatalf("Expected response body to contain rooms oslo-1 and oslo-2; got %+v", body.Rooms)
-	}
-}
 
 func TestJoinRoomErrors(t *testing.T) {
 	tests := []struct {
