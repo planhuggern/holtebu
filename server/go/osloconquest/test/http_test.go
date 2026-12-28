@@ -102,3 +102,32 @@ func TestListRooms(t *testing.T) {
 		t.Fatalf("Expected response body to contain rooms oslo-1 and oslo-2; got %+v", body.Rooms)
 	}
 }
+
+func TestCreateBotRoom(t *testing.T) {
+	client := newTestClient(t, NewRoomStore(
+		fixtureWaitingRoom("Notbot", fixturePlayer("Notbotplayer")),
+	))
+
+	body := `{
+		"player": {"id": "bot", "name": "Bot Player"}
+	}`
+
+	client.post(
+		"/rooms/bot",
+		body,
+		http.StatusCreated,
+	)
+
+	room := client.getRoom("bot")
+
+	if room.RoomID != "bot" {
+		t.Fatalf("expected response body to contain room bot; got %s", room.RoomID)
+	}
+	if len(room.Players) != 2 {
+		t.Fatalf("expected 2 players in room; got %d", len(room.Players))
+	}
+	if !room.Started {
+		t.Fatalf("expected room to be started; got not started")
+	}
+
+}
