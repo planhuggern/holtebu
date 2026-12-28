@@ -6,6 +6,25 @@ import (
 	"testing"
 )
 
+
+func TestCreateRoom(t *testing.T) {
+	client := newTestClient(
+		t,
+		NewRoomStore(),
+	)
+
+	body := `{
+		"room": "oslo-3",
+		"player": {"id": "black", "name": "Black Player"}
+	}`
+
+	client.post(
+		"/rooms",
+		body,
+		http.StatusCreated,
+	)
+}
+
 func TestJoinRoomSuccess(t *testing.T) {
 	store := NewRoomStore(
 		fixtureWaitingRoom("oslo-1", fixturePlayer("red")),

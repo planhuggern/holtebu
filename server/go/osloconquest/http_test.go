@@ -40,30 +40,6 @@ func setupFullRoomStore(t *testing.T) *RoomStore {
 	return store
 }
 
-func TestCreateRoom(t *testing.T) {
-	store := setupStore(t)
-
-	mux := NewHandler(store)
-
-	body := strings.NewReader(`{
-		"room": "oslo-3",
-		"player": {"id": "black", "name": "Black Player"}
-	}`)
-
-	request := httptest.NewRequest(
-		http.MethodPost,
-		"/api/oslo-conquest/rooms",
-		body)
-	request.Header.Set("Content-Type", "application/json")
-
-	response := httptest.NewRecorder()
-
-	mux.ServeHTTP(response, request)
-
-	if response.Code != http.StatusCreated {
-		t.Fatalf("expected status %d; got %d", http.StatusCreated, response.Code)
-	}
-}
 
 func TestGetRoom(t *testing.T) {
 	store := setupStore(t)
