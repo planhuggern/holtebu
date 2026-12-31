@@ -175,7 +175,7 @@ func TestJoinRoomErrors(t *testing.T) {
 			roomID:      "oslo-1",
 			body:        `{"player": {"id": "green", "name": "Too late to join"}}`,
 			wantStatus:  http.StatusConflict,
-			setupClient: fixtureStoreWithFullRoom,
+			setupClient: fixtureClientWithFullRoom,
 		},
 	}
 

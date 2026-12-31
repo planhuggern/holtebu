@@ -25,7 +25,7 @@ func fixtureStore(t *testing.T) *TestClient {
 	return newTestClient(t, store)
 }
 
-func fixtureStoreWithFullRoom(t *testing.T) *TestClient {
+func fixtureClientWithFullRoom(t *testing.T) *TestClient {
 	t.Helper()
 
 	store := NewRoomStore(
