@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"strings"
 )
 
 func errorStatus(err error) int {
@@ -116,33 +115,24 @@ func toRoomListResponse(rooms []RoomInfo) RoomListResponse {
 
 func NewHandler(store *RoomStore) http.Handler {
 	mux := http.NewServeMux()
-	//This route handles requests for creating and listing rooms
-	mux.HandleFunc("/api/oslo-conquest/rooms",
-		func(w http.ResponseWriter, r *http.Request) {
-			switch r.Method {
-			case http.MethodPost:
-				handleCreateRoom(store).ServeHTTP(w, r)
-			case http.MethodGet:
-				handleListRooms(store).ServeHTTP(w, r)
-			default:
-				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-			}
-		})
-	//This route handles requests for specific rooms by ID
-	mux.HandleFunc("/api/oslo-conquest/rooms/",
-		func(w http.ResponseWriter, r *http.Request) {
-			if strings.HasSuffix(r.URL.Path, "/join") {
-				handleJoinRoom(store).ServeHTTP(w, r)
-			} else if strings.HasSuffix(r.URL.Path, "/bot") && r.Method == http.MethodPost {
-				handleCreateBotRoom(store).ServeHTTP(w, r)
-			} else if strings.HasSuffix(r.URL.Path, "/setup") && r.Method == http.MethodPost {
-				handleSetupRoom(store).ServeHTTP(w, r)
-			} else if r.Method == http.MethodGet {
-				handleGetRoom(store).ServeHTTP(w, r)
-			} else {
-				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-			}
-		})
+
+	mux.HandleFunc("POST /api/oslo-conquest/rooms",
+		handleCreateRoom(store))
+
+	mux.HandleFunc("GET /api/oslo-conquest/rooms",
+		handleListRooms(store))
+
+	mux.HandleFunc("GET /api/oslo-conquest/rooms/{roomID}",
+		handleGetRoom(store))
+
+	mux.HandleFunc("POST /api/oslo-conquest/rooms/{roomID}/join",
+		handleJoinRoom(store))
+
+	mux.HandleFunc("POST /api/oslo-conquest/rooms/bot",
+		handleCreateBotRoom(store))
+
+	mux.HandleFunc("POST /api/oslo-conquest/rooms/{roomID}/setup",
+		handleSetupRoom(store))
 
 	return mux
 }
@@ -171,8 +161,8 @@ func handleCreateRoom(store *RoomStore) http.HandlerFunc {
 
 func handleGetRoom(store *RoomStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		roomId := strings.TrimPrefix(r.URL.Path, "/api/oslo-conquest/rooms/")
-		room, found := store.GetRoom(roomId)
+		roomID := r.PathValue("roomID")
+		room, found := store.GetRoom(roomID)
 		if !found {
 			http.Error(w, "room not found", http.StatusNotFound)
 			return
@@ -196,8 +186,7 @@ func handleJoinRoom(store *RoomStore) http.HandlerFunc {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		roomId := strings.TrimPrefix(r.URL.Path, "/api/oslo-conquest/rooms/")
-		roomId = strings.TrimSuffix(roomId, "/join")
+		roomID := r.PathValue("roomID")
 		var req joinRoomRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
@@ -209,7 +198,7 @@ func handleJoinRoom(store *RoomStore) http.HandlerFunc {
 		addPlayerCallback := func(room Room) (Room, error) {
 			return AddPlayer(room, player)
 		}
-		room, err := store.UpdateRoom(roomId, addPlayerCallback)
+		room, err := store.UpdateRoom(roomID, addPlayerCallback)
 		if err != nil {
 			http.Error(w, err.Error(), errorStatus(err))
 			return
@@ -221,15 +210,14 @@ func handleJoinRoom(store *RoomStore) http.HandlerFunc {
 
 func handleCreateBotRoom(store *RoomStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		roomId := strings.TrimPrefix(r.URL.Path, "/api/oslo-conquest/rooms/")
-		roomId = strings.TrimSuffix(roomId, "/bot")
 		var req createRoomRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
+		roomID := req.Room
 		player := toPlayer(req.Player)
-		room, err := store.CreateBotRoom(roomId, player)
+		room, err := store.CreateBotRoom(roomID, player)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
@@ -241,8 +229,7 @@ func handleCreateBotRoom(store *RoomStore) http.HandlerFunc {
 
 func handleSetupRoom(store *RoomStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		roomID := strings.TrimPrefix(r.URL.Path, "/api/oslo-conquest/rooms/")
-		roomID = strings.TrimSuffix(roomID, "/setup")
+		roomID := r.PathValue("roomID")
 		var req ChooseStartCheckpointRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)

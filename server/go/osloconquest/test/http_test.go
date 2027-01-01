@@ -118,6 +118,7 @@ func TestCreateBotRoom(t *testing.T) {
 	))
 
 	body := `{
+		"room": "bot",
 		"player": {"id": "bot", "name": "Bot Player"}
 	}`
 
