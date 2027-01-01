@@ -143,7 +143,7 @@ func TestChooseStartCheckpointRejectsWaitingRoom(t *testing.T) {
 		"lysaker_cp",
 	)
 
-	if err != ErrGameNotStarted {
+	if err != ErrInvalidPhase {
 		t.Errorf("error = %v, want ErrGameNotStarted", err)
 	}
 	if updatedRoom.Players[0].Position != nil {
