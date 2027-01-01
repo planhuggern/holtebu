@@ -7,7 +7,7 @@ import (
 	. "holtebu-server/osloconquest"
 )
 
-func fixtureWaitingRoom(roomid string, player Player) Room {
+func fixtureWaitingRoomWithPlayer(roomid string, player Player) Room {
 	return NewWaitingRoom(roomid, player)
 }
 
@@ -18,27 +18,14 @@ func fixturePlayer(id string) Player {
 	}
 }
 
-func fixtureStore(t *testing.T) *TestClient {
-	store := NewRoomStore(
-		fixtureWaitingRoom("oslo-1", fixturePlayer("red")),
-	)
-	return newTestClient(t, store)
+func fixtureWaitingRoom(t *testing.T) Room {
+	return fixtureWaitingRoomWithPlayer("oslo-1", fixturePlayer("player-1"))
 }
 
-func fixtureClientWithFullRoom(t *testing.T) *TestClient {
+func fixtureFullRoom(t *testing.T) Room {
 	t.Helper()
 
-	store := NewRoomStore(
-		fixtureFullRoom(t, "oslo-1"),
-	)
-
-	return newTestClient(t, store)
-}
-
-func fixtureFullRoom(t *testing.T, roomid string) Room {
-	t.Helper()
-
-	room := fixtureWaitingRoom(roomid, fixturePlayer("player-1"))
+	room := fixtureWaitingRoom(t)
 
 	var err error
 	for len(room.Players) < MaxPlayers {

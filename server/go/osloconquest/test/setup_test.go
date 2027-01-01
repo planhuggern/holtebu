@@ -9,37 +9,41 @@ import (
 )
 
 func TestChooseStartCheckpoint(t *testing.T) {
-	client := fixtureClientWithFullRoom(t)
+	room := fixtureFullRoom(t)
+	room.RoomID = "oslo-1"
+
+	client := newTestClient(t, NewRoomStore(room))
 
 	body := `{
 		"playerId": "player-1",
 		"checkpointTerritoryId": "lørenskog_cp"
 	}`
 
-	room := client.postRoom(
+	roomResp := client.postRoom(
 		"/rooms/oslo-1/setup",
 		body)
 
-	if room.ActivePlayerID == nil {
+	if roomResp.ActivePlayerID == nil {
 		t.Fatal("expected active player ID to be set")
 	}
 
-	if *room.ActivePlayerID != "player-1" {
+	if *roomResp.ActivePlayerID != "player-1" {
 		t.Fatal("expected player-1 to remain active")
 	}
 
-	if room.Players[0].Position == nil {
+	if roomResp.Players[0].Position == nil {
 		t.Fatalf("expected player position to be set")
 	}
 
-	if *room.Players[0].Position != "lørenskog_cp" {
-		t.Fatalf("expected start checkpoint to be %s; got %s", "lørenskog_cp", *room.Players[0].Position)
+	if *roomResp.Players[0].Position != "lørenskog_cp" {
+		t.Fatalf("expected start checkpoint to be %s; got %s", "lørenskog_cp", *roomResp.Players[0].Position)
 	}
 
 }
 
 func TestChooseStartCheckpointNotActivePlayer(t *testing.T) {
-	room := fixtureFullRoom(t, "oslo-1")
+	room := fixtureFullRoom(t)
+	room.RoomID = "oslo-1"
 
 	client := newTestClient(t, NewRoomStore(room))
 
@@ -63,8 +67,9 @@ func TestChooseStartCheckpointNotActivePlayer(t *testing.T) {
 	}
 }
 
-func 	TestChooseStartCheckpointInvalidTerritory(t *testing.T) {
-	room := fixtureFullRoom(t, "oslo-1")
+func TestChooseStartCheckpointInvalidTerritory(t *testing.T) {
+	room := fixtureFullRoom(t)
+	room.RoomID = "oslo-1"
 
 	client := newTestClient(t, NewRoomStore(room))
 	invalidTerritoryID := string(MapNodeIDs[0])
@@ -82,7 +87,7 @@ func 	TestChooseStartCheckpointInvalidTerritory(t *testing.T) {
 }
 
 func TestChooseStartCheckpointInvalidPhase(t *testing.T) {
-	room := fixtureWaitingRoom("oslo-1", fixturePlayer("player-1"))
+	room := fixtureWaitingRoomWithPlayer("oslo-1", fixturePlayer("player-1"))
 
 	client := newTestClient(t, NewRoomStore(room))
 

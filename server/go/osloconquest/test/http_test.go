@@ -36,8 +36,8 @@ func TestCreateRoom(t *testing.T) {
 
 func TestJoinRoomSuccess(t *testing.T) {
 	store := NewRoomStore(
-		fixtureWaitingRoom("oslo-1", fixturePlayer("red")),
-		fixtureWaitingRoom("oslo-2", fixturePlayer("blue")),
+		fixtureWaitingRoomWithPlayer("oslo-1", fixturePlayer("red")),
+		fixtureWaitingRoomWithPlayer("oslo-2", fixturePlayer("blue")),
 	)
 
 	client := newTestClient(t, store)
@@ -75,7 +75,7 @@ func TestJoinRoomSuccess(t *testing.T) {
 func TestGetRoom(t *testing.T) {
 	client := newTestClient(t,
 		NewRoomStore(
-			fixtureWaitingRoom("oslo-1", fixturePlayer("red")),
+			fixtureWaitingRoomWithPlayer("oslo-1", fixturePlayer("red")),
 		),
 	)
 
@@ -91,8 +91,8 @@ func TestGetRoom(t *testing.T) {
 func TestListRooms(t *testing.T) {
 	client := newTestClient(t,
 		NewRoomStore(
-			fixtureWaitingRoom("oslo-1", fixturePlayer("red")),
-			fixtureWaitingRoom("oslo-2", fixturePlayer("blue")),
+			fixtureWaitingRoomWithPlayer("oslo-1", fixturePlayer("red")),
+			fixtureWaitingRoomWithPlayer("oslo-2", fixturePlayer("blue")),
 		),
 	)
 
@@ -114,7 +114,7 @@ func TestListRooms(t *testing.T) {
 
 func TestCreateBotRoom(t *testing.T) {
 	client := newTestClient(t, NewRoomStore(
-		fixtureWaitingRoom("Notbot", fixturePlayer("Notbotplayer")),
+		fixtureWaitingRoomWithPlayer("Notbot", fixturePlayer("Notbotplayer")),
 	))
 
 	body := `{
@@ -143,45 +143,46 @@ func TestCreateBotRoom(t *testing.T) {
 
 func TestJoinRoomErrors(t *testing.T) {
 	tests := []struct {
-		name        string
-		roomID      string
-		body        string
-		wantStatus  int
-		setupClient func(t *testing.T) *TestClient
+		name       string
+		roomID     string
+		body       string
+		wantStatus int
+		setupRoom  func(t *testing.T) Room
 	}{
 		{
-			name:        "room not found",
-			roomID:      "nonexistent",
-			body:        `{"player": {"id": "green", "name": "Green Player"}}`,
-			wantStatus:  http.StatusNotFound,
-			setupClient: fixtureStore,
+			name:       "room not found",
+			roomID:     "nonexistent",
+			body:       `{"player": {"id": "green", "name": "Green Player"}}`,
+			wantStatus: http.StatusNotFound,
+			setupRoom:  fixtureWaitingRoom,
 		},
 		{
-			name:        "invalid JSON",
-			roomID:      "oslo-1",
-			body:        `{"player": {"id": "green", "name": "Green Player"`,
-			wantStatus:  http.StatusBadRequest,
-			setupClient: fixtureStore,
+			name:       "invalid JSON",
+			roomID:     "oslo-1",
+			body:       `{"player": {"id": "green", "name": "Green Player"`,
+			wantStatus: http.StatusBadRequest,
+			setupRoom:  fixtureWaitingRoom,
 		},
 		{
-			name:        "missing player ID",
-			roomID:      "oslo-1",
-			body:        `{"player": {"id": "", "name": "Blue Player"}}`,
-			wantStatus:  http.StatusBadRequest,
-			setupClient: fixtureStore,
+			name:       "missing player ID",
+			roomID:     "oslo-1",
+			body:       `{"player": {"id": "", "name": "Blue Player"}}`,
+			wantStatus: http.StatusBadRequest,
+			setupRoom:  fixtureWaitingRoom,
 		},
 		{
-			name:        "room full",
-			roomID:      "oslo-1",
-			body:        `{"player": {"id": "green", "name": "Too late to join"}}`,
-			wantStatus:  http.StatusConflict,
-			setupClient: fixtureClientWithFullRoom,
+			name:       "room full",
+			roomID:     "oslo-1",
+			body:       `{"player": {"id": "green", "name": "Too late to join"}}`,
+			wantStatus: http.StatusConflict,
+			setupRoom:  fixtureFullRoom,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			testClient := tt.setupClient(t)
+			room := tt.setupRoom(t)
+			testClient := newTestClient(t, NewRoomStore(room))
 
 			testClient.post(
 				"/rooms/"+tt.roomID+"/join",
