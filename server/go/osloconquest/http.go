@@ -3,8 +3,17 @@ package osloconquest
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 )
+
+func writeJSON(w http.ResponseWriter, status int, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(data); err != nil {
+		log.Printf("failed to encode JSON response: %v", err)
+	}
+}
 
 func errorStatus(err error) int {
 	switch {
@@ -145,17 +154,13 @@ func handleCreateRoom(store *RoomStore) http.HandlerFunc {
 			return
 		}
 		roomId := req.Room
-		player := Player{
-			ID:   PlayerID(req.Player.ID),
-			Name: req.Player.Name,
-		}
+		player := toPlayer(req.Player)
 		room, err := store.CreateWaitingRoom(roomId, player)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(toRoomResponse(room))
+		writeJSON(w, http.StatusCreated, toRoomResponse(room))
 	}
 }
 
@@ -167,25 +172,19 @@ func handleGetRoom(store *RoomStore) http.HandlerFunc {
 			http.Error(w, "room not found", http.StatusNotFound)
 			return
 		}
-		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(toRoomResponse(room))
+		writeJSON(w, http.StatusOK, toRoomResponse(room))
 	}
 }
 
 func handleListRooms(store *RoomStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		rooms := store.ListRooms()
-		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(toRoomListResponse(rooms))
+		writeJSON(w, http.StatusOK, toRoomListResponse(rooms))
 	}
 }
 
 func handleJoinRoom(store *RoomStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
 		roomID := r.PathValue("roomID")
 		var req joinRoomRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -203,8 +202,7 @@ func handleJoinRoom(store *RoomStore) http.HandlerFunc {
 			http.Error(w, err.Error(), errorStatus(err))
 			return
 		}
-		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(toRoomResponse(room))
+		writeJSON(w, http.StatusOK, toRoomResponse(room))
 	}
 }
 
@@ -222,8 +220,7 @@ func handleCreateBotRoom(store *RoomStore) http.HandlerFunc {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(toRoomResponse(room))
+		writeJSON(w, http.StatusCreated, toRoomResponse(room))
 	}
 }
 
@@ -249,7 +246,6 @@ func handleSetupRoom(store *RoomStore) http.HandlerFunc {
 			http.Error(w, err.Error(), errorStatus(err))
 			return
 		}
-		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(toRoomResponse(room))
+		writeJSON(w, http.StatusOK, toRoomResponse(room))
 	}
 }
