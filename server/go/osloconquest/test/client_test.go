@@ -61,10 +61,35 @@ func (c *TestClient) get(path string, target any) {
 	}
 }
 
+// general post request that expects a specific status code
 func (c *TestClient) post(path string, body string, expectedStatus int) *httptest.ResponseRecorder {
 	c.t.Helper()
 	reader := strings.NewReader(body)
 	return c.request(http.MethodPost, path, reader, expectedStatus)
+}
+
+// post request that expects an error response
+func (c *TestClient) postErr(
+	path string,
+	body string,
+	expectedStatus int,
+) {
+	c.t.Helper()
+
+	c.post(path, body, expectedStatus)
+}
+
+func (c *TestClient) postRoom(path string, body string) RoomResponse {
+	c.t.Helper()
+
+	response := c.post(path, body, http.StatusOK)
+
+	var room RoomResponse
+	if err := json.NewDecoder(response.Body).Decode(&room); err != nil {
+		c.t.Fatalf("decode room response: %v", err)
+	}
+
+	return room
 }
 
 func (c *TestClient) getRoom(RoomID string) RoomResponse {
