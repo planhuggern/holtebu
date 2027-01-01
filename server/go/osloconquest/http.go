@@ -13,7 +13,11 @@ func errorStatus(err error) int {
 		return http.StatusBadRequest
 	case errors.Is(err, ErrRoomNotFound):
 		return http.StatusNotFound
-	case errors.Is(err, ErrRoomFull), errors.Is(err, ErrRoomExists), errors.Is(err, ErrPlayerAlreadyInRoom), errors.Is(err, ErrNotActivePlayer):
+	case errors.Is(err, ErrRoomFull),
+		errors.Is(err, ErrRoomExists),
+		errors.Is(err, ErrPlayerAlreadyInRoom),
+		errors.Is(err, ErrNotActivePlayer),
+		errors.Is(err, ErrInvalidPhase):
 		return http.StatusConflict
 	default:
 		return http.StatusInternalServerError

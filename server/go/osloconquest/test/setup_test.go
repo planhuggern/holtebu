@@ -80,3 +80,20 @@ func 	TestChooseStartCheckpointInvalidTerritory(t *testing.T) {
 		http.StatusBadRequest,
 	)
 }
+
+func TestChooseStartCheckpointInvalidPhase(t *testing.T) {
+	room := fixtureWaitingRoom("oslo-1", fixturePlayer("player-1"))
+
+	client := newTestClient(t, NewRoomStore(room))
+
+	body := `{
+		"playerId": "player-1",
+		"checkpointTerritoryId": "lørenskog_cp"
+	}`
+
+	client.postErr(
+		"/rooms/oslo-1/setup",
+		body,
+		http.StatusConflict,
+	)
+}

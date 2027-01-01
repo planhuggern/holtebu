@@ -82,7 +82,7 @@ func allPlayersSetupConfirmed(room Room) bool {
 
 func ChooseStartCheckpoint(room Room, actorID PlayerID, checkpointID MapNodeID) (Room, error) {
 	if room.Phase != PhaseSetup {
-		return room, ErrGameNotStarted
+		return room, ErrInvalidPhase
 	}
 
 	if !isActivePlayer(room, actorID) {
