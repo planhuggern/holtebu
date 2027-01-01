@@ -1,8 +1,11 @@
 package osloconquest_test
 
 import (
+	"net/http"
+	"reflect"
 	"testing"
-	//. "holtebu-server/osloconquest"
+
+	. "holtebu-server/osloconquest"
 )
 
 func TestChooseStartCheckpoint(t *testing.T) {
@@ -33,4 +36,29 @@ func TestChooseStartCheckpoint(t *testing.T) {
 		t.Fatalf("expected start checkpoint to be %s; got %s", "lørenskog_cp", *room.Players[0].Position)
 	}
 
+}
+
+func TestChooseStartCheckpointNotActivePlayer(t *testing.T) {
+	room := fixtureFullRoom(t, "oslo-1")
+
+	client := newTestClient(t, NewRoomStore(room))
+
+	body := `{
+		"playerId": "player-2",
+		"checkpointTerritoryId": "lørenskog_cp"
+	}`
+
+	before := client.getRoom("oslo-1")
+	client.postErr(
+		"/rooms/oslo-1/setup",
+		body,
+		http.StatusConflict,
+	)
+
+	after := client.getRoom("oslo-1")
+
+	// MMake sure room and after are the same, i.e., no changes were made due to the conflict
+	if !reflect.DeepEqual(before, after) {
+		t.Fatal("room state changed after rejected action")
+	}
 }

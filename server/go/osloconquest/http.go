@@ -13,7 +13,7 @@ func errorStatus(err error) int {
 		return http.StatusBadRequest
 	case errors.Is(err, ErrRoomNotFound):
 		return http.StatusNotFound
-	case errors.Is(err, ErrRoomFull), errors.Is(err, ErrRoomExists), errors.Is(err, ErrPlayerAlreadyInRoom):
+	case errors.Is(err, ErrRoomFull), errors.Is(err, ErrRoomExists), errors.Is(err, ErrPlayerAlreadyInRoom), errors.Is(err, ErrNotActivePlayer):
 		return http.StatusConflict
 	default:
 		return http.StatusInternalServerError
@@ -235,30 +235,30 @@ func handleCreateBotRoom(store *RoomStore) http.HandlerFunc {
 	}
 }
 
-	func handleSetupRoom(store *RoomStore) http.HandlerFunc {
-		return func(w http.ResponseWriter, r *http.Request) {
-			roomID := strings.TrimPrefix(r.URL.Path, "/api/oslo-conquest/rooms/")
-			roomID = strings.TrimSuffix(roomID, "/setup")
-			var req ChooseStartCheckpointRequest
-			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
-			}
-
-			if req.PlayerID == "" || req.CheckpointTerritoryID == "" {
-				http.Error(w, "missing required fields", http.StatusBadRequest)
-				return
-			}
-
-			setupCallback := func(room Room) (Room, error) {
-				return ChooseStartCheckpoint(room, req.PlayerID, req.CheckpointTerritoryID)
-			}
-			room, err := store.UpdateRoom(roomID, setupCallback)
-			if err != nil {
-				http.Error(w, err.Error(), errorStatus(err))
-				return
-			}
-			w.WriteHeader(http.StatusOK)
-			json.NewEncoder(w).Encode(toRoomResponse(room))
+func handleSetupRoom(store *RoomStore) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		roomID := strings.TrimPrefix(r.URL.Path, "/api/oslo-conquest/rooms/")
+		roomID = strings.TrimSuffix(roomID, "/setup")
+		var req ChooseStartCheckpointRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
 		}
+
+		if req.PlayerID == "" || req.CheckpointTerritoryID == "" {
+			http.Error(w, "missing required fields", http.StatusBadRequest)
+			return
+		}
+
+		setupCallback := func(room Room) (Room, error) {
+			return ChooseStartCheckpoint(room, req.PlayerID, req.CheckpointTerritoryID)
+		}
+		room, err := store.UpdateRoom(roomID, setupCallback)
+		if err != nil {
+			http.Error(w, err.Error(), errorStatus(err))
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(toRoomResponse(room))
 	}
+}
