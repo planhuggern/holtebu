@@ -7,6 +7,14 @@ import (
 	"net/http"
 )
 
+func decodeJSON(w http.ResponseWriter, r *http.Request, target any) bool {
+	if err := json.NewDecoder(r.Body).Decode(target); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return false
+	}
+	return true
+}
+
 func writeJSON(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -122,6 +130,20 @@ func toRoomListResponse(rooms []RoomInfo) RoomListResponse {
 	}
 }
 
+func updateRoom(
+	w http.ResponseWriter,
+	store *RoomStore,
+	roomID string,
+	action func(Room) (Room, error),
+) {
+	room, err := store.UpdateRoom(roomID, action)
+	if err != nil {
+		http.Error(w, err.Error(), errorStatus(err))
+		return
+	}
+	writeJSON(w, http.StatusOK, toRoomResponse(room))
+}
+
 func NewHandler(store *RoomStore) http.Handler {
 	mux := http.NewServeMux()
 
@@ -149,15 +171,14 @@ func NewHandler(store *RoomStore) http.Handler {
 func handleCreateRoom(store *RoomStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req createRoomRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 		roomId := req.Room
 		player := toPlayer(req.Player)
 		room, err := store.CreateWaitingRoom(roomId, player)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			http.Error(w, err.Error(), errorStatus(err))
 			return
 		}
 		writeJSON(w, http.StatusCreated, toRoomResponse(room))
@@ -187,37 +208,29 @@ func handleJoinRoom(store *RoomStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		roomID := r.PathValue("roomID")
 		var req joinRoomRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 
 		player := toPlayer(req.Player)
 
-		addPlayerCallback := func(room Room) (Room, error) {
+		updateRoom(w, store, roomID, func(room Room) (Room, error) {
 			return AddPlayer(room, player)
-		}
-		room, err := store.UpdateRoom(roomID, addPlayerCallback)
-		if err != nil {
-			http.Error(w, err.Error(), errorStatus(err))
-			return
-		}
-		writeJSON(w, http.StatusOK, toRoomResponse(room))
+		})
 	}
 }
 
 func handleCreateBotRoom(store *RoomStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req createRoomRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 		roomID := req.Room
 		player := toPlayer(req.Player)
 		room, err := store.CreateBotRoom(roomID, player)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			http.Error(w, err.Error(), errorStatus(err))
 			return
 		}
 		writeJSON(w, http.StatusCreated, toRoomResponse(room))
@@ -228,8 +241,7 @@ func handleSetupRoom(store *RoomStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		roomID := r.PathValue("roomID")
 		var req ChooseStartCheckpointRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 
@@ -238,14 +250,10 @@ func handleSetupRoom(store *RoomStore) http.HandlerFunc {
 			return
 		}
 
-		setupCallback := func(room Room) (Room, error) {
-			return ChooseStartCheckpoint(room, req.PlayerID, req.CheckpointTerritoryID)
-		}
-		room, err := store.UpdateRoom(roomID, setupCallback)
-		if err != nil {
-			http.Error(w, err.Error(), errorStatus(err))
-			return
-		}
-		writeJSON(w, http.StatusOK, toRoomResponse(room))
+		updateRoom(w, store, roomID, func(room Room) (Room, error) {
+			return ChooseStartCheckpoint(
+				room, req.PlayerID, req.CheckpointTerritoryID,
+			)
+		})
 	}
 }
