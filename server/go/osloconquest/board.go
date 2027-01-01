@@ -2,12 +2,11 @@ package osloconquest
 
 import "slices"
 
-var MapNodeIDs = []MapNodeID{
+var TerritoryIDs = []MapNodeID{
 	"t0a", "t0b", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8",
 	"t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", "t17",
 	"t18", "t19", "t20", "t21", "t22", "t23", "t24", "t25", "t26",
 	"t27", "t28", "t29", "t30", "t31", "t32", "t33", "t34", "t35",
-	"lørenskog_cp", "lysaker_cp", "kolbotn_cp",
 }
 
 var CheckpointIDSequence = []MapNodeID{
@@ -15,6 +14,8 @@ var CheckpointIDSequence = []MapNodeID{
 	"lysaker_cp",
 	"kolbotn_cp",
 }
+
+var MapNodeIDs = slices.Concat(TerritoryIDs, CheckpointIDSequence)
 
 func containsMapNodeID(nodeIDs []MapNodeID, wanted MapNodeID) bool {
 	return slices.Contains(nodeIDs, wanted)

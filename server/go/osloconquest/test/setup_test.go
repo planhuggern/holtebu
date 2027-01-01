@@ -62,3 +62,21 @@ func TestChooseStartCheckpointNotActivePlayer(t *testing.T) {
 		t.Fatal("room state changed after rejected action")
 	}
 }
+
+func 	TestChooseStartCheckpointInvalidTerritory(t *testing.T) {
+	room := fixtureFullRoom(t, "oslo-1")
+
+	client := newTestClient(t, NewRoomStore(room))
+	invalidTerritoryID := string(MapNodeIDs[0])
+
+	body := `{
+		"playerId": "player-1",
+		"checkpointTerritoryId": "` + invalidTerritoryID + `"
+	}`
+
+	client.postErr(
+		"/rooms/oslo-1/setup",
+		body,
+		http.StatusBadRequest,
+	)
+}

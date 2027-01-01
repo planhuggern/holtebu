@@ -9,7 +9,7 @@ import (
 
 func errorStatus(err error) int {
 	switch {
-	case errors.Is(err, ErrInvalidPlayer):
+	case errors.Is(err, ErrInvalidPlayer), errors.Is(err, ErrInvalidCheckpoint):
 		return http.StatusBadRequest
 	case errors.Is(err, ErrRoomNotFound):
 		return http.StatusNotFound
